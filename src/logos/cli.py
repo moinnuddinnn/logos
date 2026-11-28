@@ -1,6 +1,7 @@
 """Command-line interface for LOGOS."""
 
 import argparse
+import json
 from itertools import chain
 
 from logos import __version__
@@ -22,6 +23,16 @@ from logos.logic.semantics import (
     analyze,
     entails,
     truth_table,
+)
+from logos.neural.encoded_data import export_encoded
+from logos.neural.encoding import (
+    DEFAULT_MAX_TOKENS,
+    FEATURE_NAMES,
+    LABELS,
+    TOKENS,
+    EncodingError,
+    State,
+    encode,
 )
 from logos.parser.parser import ParseError, parse
 from logos.parser.tokenizer import TokenizeError, tokenize
@@ -158,10 +169,19 @@ def main(argv=None):
     data.add_argument("--max-attempts", type=int)
     audit = commands.add_parser("dataset-check", help="Audit dataset and all proof certificates")
     audit.add_argument("path")
+    encoder = commands.add_parser("encode", help="Encode a local mathematical state")
+    encoder.add_argument("formula")
+    encoder.add_argument("--premise", action="append", default=[])
+    export = commands.add_parser("dataset-encode", help="Audit and encode a source dataset")
+    export.add_argument("path")
+    export.add_argument("--output", required=True)
+    for command in (encoder, export):
+        command.add_argument("--order", choices=["prefix", "postfix"], default="prefix")
+        command.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     commands.add_parser("rules", help="List natural deduction rules")
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Verified Theorem Dataset Generation")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Mathematical Expression Encoding")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
@@ -207,6 +227,25 @@ def main(argv=None):
             for split, counts in stats["splits"].items():
                 print(f"{split}: {counts['problems']} problems, {counts['examples']} examples")
         except (DatasetError, OSError, VerificationError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
+    elif args.command in {"encode", "dataset-encode"}:
+        try:
+            if args.command == "encode":
+                state = State(parse(args.formula), tuple(parse(p) for p in args.premise))
+                row = encode(state, order=args.order, max_tokens=args.max_tokens)
+                print(json.dumps({"tokens": [TOKENS[i] for i in row.input_ids],
+                                  "input_ids": row.input_ids, "segment_ids": row.segment_ids,
+                                  "features": row.features, "feature_dim": len(FEATURE_NAMES),
+                                  "label_count": len(LABELS)}, indent=2))
+            else:
+                manifest = export_encoded(args.path, args.output, order=args.order,
+                                          max_tokens=args.max_tokens)
+                print(f"Encoded dataset saved: {args.output}")
+                print(f"Vocabulary: {len(TOKENS)}; features: {len(FEATURE_NAMES)}; labels: {len(LABELS)}")
+                for split, stats in manifest["splits"].items():
+                    print(f"{split}: {stats['examples']} examples; max length: {stats['max_length']}")
+        except (EncodingError, DatasetError, OSError, ParseError, TokenizeError,
+                VerificationError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
     elif args.command == "rules":
         for rule in Rule:

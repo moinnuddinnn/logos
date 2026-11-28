@@ -25,15 +25,17 @@ logos prove 'P | !P' --certificate /tmp/logos-lem.json
 logos verify /tmp/logos-lem.json --goal 'P | !P' --theorem
 logos dataset-generate --count 100 --seed 42 --output datasets/generated/demo
 logos dataset-check datasets/generated/demo
+logos encode 'Q' --premise 'P -> Q' --premise P
+logos dataset-encode datasets/generated/demo --output datasets/generated/demo-encoded
 python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
 ## Current milestone
 
-Block 8: reproducible synthetic propositional datasets with verified proof certificates,
-local inference-rule labels, scope-aware contexts, structural group splitting and dataset audit.
-See [dataset generation](docs/datasets.md) and [proof search](docs/search.md).
+Block 9: versioned mathematical expression encoding, fixed-width structural features,
+sequence token IDs, dynamic padding and audited dataset export.
+See [encoding](docs/encoding.md), [dataset generation](docs/datasets.md) and [proof search](docs/search.md).
 Neural training is not yet implemented; symbolic search remains heuristic and may return UNKNOWN.
 
 

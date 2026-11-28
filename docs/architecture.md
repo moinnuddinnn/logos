@@ -32,3 +32,8 @@ The dataset generator samples formula templates and random formulas, invokes the
 prover, and extracts teacher-forced local inference examples from checked certificates.
 Problem-level structural groups keep atom-renamed copies in the same data partition.
 JSONL splits and a manifest are audited before model training. See [datasets](datasets.md).
+
+The dependency-free neural encoder consumes audited local deduction states. It emits
+versioned prefix/postfix sequences, segment IDs and fixed-width structural features.
+The target rule label is kept separate from all input features. Dynamic collation
+provides padding and attention masks. See [encoding](encoding.md).

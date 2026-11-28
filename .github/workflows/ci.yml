@@ -42,3 +42,5 @@ jobs:
       - run: logos prove R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
       - run: logos dataset-generate --count 30 --seed 42 --output /tmp/logos-dataset
       - run: logos dataset-check /tmp/logos-dataset
+      - run: logos encode 'Q' --premise 'P -> Q' --premise P
+      - run: logos dataset-encode /tmp/logos-dataset --output /tmp/logos-encoded

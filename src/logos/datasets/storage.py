@@ -67,7 +67,7 @@ def _unique(pairs):
     return obj
 
 
-def audit_dataset(path: str | Path) -> dict:
+def load_audited_dataset(path: str | Path) -> tuple[list[dict], dict]:
     """Recheck all proof certificates, labels, split keys, and manifest statistics."""
     path = Path(path)
     try:
@@ -103,6 +103,11 @@ def audit_dataset(path: str | Path) -> dict:
         stats = statistics(records)
         if not records or digest(stats) != digest(manifest["statistics"]):
             raise DatasetError("Dataset statistics mismatch")
-        return stats
+        return records, stats
     except (OSError, ValueError, TypeError, KeyError, RecursionError) as exc:
         raise DatasetError(f"Dataset audit failed: {exc}") from exc
+
+
+def audit_dataset(path: str | Path) -> dict:
+    """Recheck a source dataset and return its statistics."""
+    return load_audited_dataset(path)[1]
