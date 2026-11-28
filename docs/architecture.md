@@ -15,6 +15,11 @@ The deduction builder consumes ASTs and explicit inference actions, checks
 rule applicability and scope visibility, and produces immutable proof records.
 See [natural deduction](deduction.md).
 
+The independent verification kernel checks the explicit proof records without calling
+the deduction builder or semantics engine. It reconstructs scopes and dependencies,
+checks all rule instances, and supports versioned JSON certificates. See
+[verification](verification.md).
+
 Future path: syntax tree -> symbolic proof search -> independent proof checker.
 A later neural model ranks candidate inference actions; it cannot certify proofs.
 A future Lean adapter will offer external formal checking. No neural packages are

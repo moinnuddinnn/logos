@@ -18,14 +18,15 @@ logos equivalent 'P -> Q' '!P | Q'
 logos normalize 'P | (Q & R)' --form cnf
 logos simplify 'P | !P'
 logos rules
-logos deduce examples/proofs/cases.json
+logos deduce examples/proofs/cases.json --certificate /tmp/logos-cases.json
+logos verify /tmp/logos-cases.json --goal R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
 python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
 ## Current milestone
 
-Block 5: classical natural deduction with 17 inference rules, scoped assumptions, discharge and JSON proof scripts. See [natural deduction](docs/deduction.md), [normal forms](docs/normal-forms.md), [parser grammar](docs/parser.md) and [semantics](docs/semantics.md). Independent certificate verification, proof search and neural training are not yet implemented.
+Block 6: independent verification of explicit classical natural deduction certificates, with dependency tracking, strict JSON interchange and SHA-256 fingerprints. See [verification](docs/verification.md), [natural deduction](docs/deduction.md), [normal forms](docs/normal-forms.md), [parser grammar](docs/parser.md) and [semantics](docs/semantics.md). Automated proof search and neural training are not yet implemented.
 
 ## Roadmap
 
