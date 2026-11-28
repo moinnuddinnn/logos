@@ -37,3 +37,9 @@ The dependency-free neural encoder consumes audited local deduction states. It e
 versioned prefix/postfix sequences, segment IDs and fixed-width structural features.
 The target rule label is kept separate from all input features. Dynamic collation
 provides padding and attention masks. See [encoding](encoding.md).
+
+The optional NumPy MLP consumes the 304 structural features, standardized using
+training statistics only. It predicts 17 local inference-rule classes with manually
+implemented backpropagation. Validation loss selects a checkpoint; held-out test
+metrics are computed separately. Neural outputs do not certify proofs or yet steer
+the symbolic search. See [ANN training](ann.md).
