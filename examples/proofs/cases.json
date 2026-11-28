@@ -1,0 +1,13 @@
+{
+  "premises": ["P | Q", "P -> R", "Q -> R"],
+  "goal": "R",
+  "steps": [
+    {"assume": "P"},
+    {"rule": "imp_elim", "refs": [2, 4]},
+    {"close": true},
+    {"assume": "Q"},
+    {"rule": "imp_elim", "refs": [3, 6]},
+    {"close": true},
+    {"rule": "or_elim", "refs": [1], "blocks": [4, 6]}
+  ]
+}

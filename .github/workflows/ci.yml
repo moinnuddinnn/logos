@@ -30,3 +30,6 @@ jobs:
       - run: logos normalize 'P | (Q & R)' --form cnf
       - run: logos normalize 'P & (Q | R)' --form dnf
       - run: logos simplify 'P | !P'
+      - run: logos rules
+      - run: logos deduce examples/proofs/identity.json --ascii
+      - run: logos deduce examples/proofs/cases.json

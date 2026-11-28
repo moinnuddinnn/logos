@@ -24,6 +24,8 @@ from logos.logic.semantics import (
 )
 from logos.parser.parser import ParseError, parse
 from logos.parser.tokenizer import TokenizeError, tokenize
+from logos.proof.deduction import ProofError, Rule, format_proof
+from logos.proof.script import load_script
 
 
 def _witness(valuation):
@@ -102,6 +104,7 @@ def _run_normal(args):
         result = eliminate_implications(formula, max_nodes=args.max_nodes)
     print(format_formula(result, ascii=args.ascii))
 
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="logos", description="Neuro-symbolic theorem prover")
     parser.add_argument("--version", action="version", version=f"LOGOS {__version__}")
@@ -116,9 +119,13 @@ def main(argv=None):
     syntax.add_argument("--atoms", action="store_true", help="List distinct atoms")
     _semantic_commands(commands)
     _normal_commands(commands)
+    deduction = commands.add_parser("deduce", help="Execute a JSON natural deduction script")
+    deduction.add_argument("path")
+    deduction.add_argument("--ascii", action="store_true")
+    commands.add_parser("rules", help="List natural deduction rules")
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Equivalence / Normal Forms")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Natural Deduction")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
@@ -146,6 +153,16 @@ def main(argv=None):
             _run_normal(args)
         except (TokenizeError, ParseError, SemanticError, TransformationError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
+    elif args.command == "rules":
+        for rule in Rule:
+            print(rule.value)
+    elif args.command == "deduce":
+        try:
+            proof = load_script(args.path)
+        except (ProofError, TokenizeError, ParseError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
+        print(format_proof(proof, ascii=args.ascii))
+        print("Goal established: " + format_formula(proof.goal, ascii=args.ascii))
     else:
         parser.print_help()
     return 0

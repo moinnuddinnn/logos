@@ -1,0 +1,12 @@
+{
+  "premises": [],
+  "goal": "(P & Q) -> (Q & P)",
+  "steps": [
+    {"assume": "P & Q"},
+    {"rule": "and_right", "refs": [1]},
+    {"rule": "and_left", "refs": [1]},
+    {"rule": "and_intro", "refs": [2, 3]},
+    {"close": true},
+    {"rule": "imp_intro", "blocks": [1]}
+  ]
+}

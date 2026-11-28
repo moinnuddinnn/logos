@@ -11,6 +11,10 @@ The normal-form engine transforms ASTs using classical equivalences. The semanti
 engine independently checks equivalence and can return distinguishing valuations.
 See [normal forms](normal-forms.md).
 
+The deduction builder consumes ASTs and explicit inference actions, checks
+rule applicability and scope visibility, and produces immutable proof records.
+See [natural deduction](deduction.md).
+
 Future path: syntax tree -> symbolic proof search -> independent proof checker.
 A later neural model ranks candidate inference actions; it cannot certify proofs.
 A future Lean adapter will offer external formal checking. No neural packages are
