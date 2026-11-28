@@ -1,0 +1,24 @@
+# Automatic propositional proof
+new prop
+goal Q
+premise P -> Q
+premise P
+show
+prove
+# Interactive proof with assumption discharge
+new prop
+goal P -> P
+manual
+assume P
+close
+derive imp_intro --blocks 1
+show
+finish
+# Quantified and arithmetic proofs
+new fol
+goal forall x. exists y. x=y
+prove
+new pa
+goal forall x. forall y. add(x,y)=add(y,x)
+prove
+quit

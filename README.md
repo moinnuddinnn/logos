@@ -33,8 +33,11 @@ ruff check .
 
 ## Current milestone
 
-Block 20: fresh semantic benchmarks, paired multi-seed evaluation and exact-state
-inference caching. Propositional search supports symbolic DFS, supervised ANN,
+Block 21: interactive terminal theorem workspace with automatic and manual
+proofs, certificate checks, neural recommendations and benchmark report inspection.
+Run `logos workspace` or `logos workspace --script examples/workspace/demo.txt`.
+See [workspace guide](docs/workspace.md). Block 20 provides fresh semantic
+benchmarks, paired multi-seed evaluation and exact-state inference caching. Propositional search supports symbolic DFS, supervised ANN,
 UCT, PUCT and learned actor guidance. First-order, arithmetic and Mathlib backends
 are separate. Search is bounded and may return UNKNOWN; proof acceptance remains
 independent of learned guidance. See [scientific benchmarking](docs/benchmark.md).
