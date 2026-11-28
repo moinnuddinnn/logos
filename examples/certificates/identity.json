@@ -1,0 +1,33 @@
+{
+  "goal": "(P -> P)",
+  "lines": [
+    {
+      "blocks": [],
+      "formula": "P",
+      "number": 1,
+      "refs": [],
+      "rule": "assume",
+      "scope": [
+        1
+      ]
+    },
+    {
+      "blocks": [
+        1
+      ],
+      "formula": "(P -> P)",
+      "number": 2,
+      "refs": [],
+      "rule": "imp_intro",
+      "scope": []
+    }
+  ],
+  "premises": [],
+  "schema": "logos-proof-v1",
+  "subproofs": [
+    {
+      "assumption": 1,
+      "conclusion": 1
+    }
+  ]
+}

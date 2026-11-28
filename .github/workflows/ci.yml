@@ -33,3 +33,6 @@ jobs:
       - run: logos rules
       - run: logos deduce examples/proofs/identity.json --ascii
       - run: logos deduce examples/proofs/cases.json
+      - run: logos deduce examples/proofs/identity.json --certificate /tmp/logos-identity.json
+      - run: logos verify /tmp/logos-identity.json --goal 'P -> P' --theorem
+      - run: logos verify examples/certificates/cases.json --goal R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
