@@ -1,0 +1,6 @@
+name = "logos_bridge"
+version = "0.1.0"
+defaultTargets = ["LogosBridge"]
+
+[[lean_lib]]
+name = "LogosBridge"
