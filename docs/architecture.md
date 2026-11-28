@@ -65,3 +65,10 @@ existing natural deduction candidate generation and forward saturation. UCT or
 PUCT selects a tree edge, then a stochastic rollout explores remaining obligations.
 Only independently verified complete derivations receive reward one. Existing DFS
 search is preserved as a baseline. See [MCTS](mcts.md) for details.
+
+### Episodic reinforcement learning
+
+The RL environment samples individual proof-search actions. The independent
+kernel supplies terminal success, and discounted returns train an action-specific
+actor with a replay-fitted value baseline. The actor can order DFS actions or
+supply PUCT priors. The critic does not yet evaluate MCTS leaves. See [RL](rl.md).
