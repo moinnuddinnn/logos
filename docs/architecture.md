@@ -124,3 +124,11 @@ countermodels, rotates mode order, and records per-family and per-seed results.
 The bounded exact-state LRU cache memoizes deterministic policy scores, never proof
 validity. Cached and uncached runs must agree on proof fingerprints, outcome,
 countermodel and work. See [benchmark methodology](benchmark.md).
+
+## Block 21: Interactive theorem workspace
+
+The terminal workspace retains a goal, ordered premises, search settings and an
+optional in-memory deduction. Automated commands delegate to existing CLI backends;
+manual proof steps use the existing builder and finish through the independent
+kernel. Certificate checks bind to the current problem. The interface adds no
+trusted inference rules. See [workspace guide](workspace.md).
