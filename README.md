@@ -141,3 +141,8 @@ logos benchmark-run runs/benchmarks/fresh.json --ann-model runs/ann-v1/model.npz
 
 See [benchmark methodology](docs/benchmark.md) for paired results, cache
 ablation, allocation profiling and limitations.
+
+## LOGOS Studio (graphical workspace)
+
+Block 22 adds an optional React/TypeScript frontend with a FastAPI bridge to the
+existing theorem prover. See [Studio setup, launch, API and limitations](docs/studio.md).
