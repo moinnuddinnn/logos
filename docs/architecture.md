@@ -89,3 +89,11 @@ search. Search combines forward saturation, goal-directed introductions,
 case splits, reductio, a finite term pool and unification for direct atomic
 instances. The first-order certificates have a distinct JSON schema and cannot
 be mistaken for propositional certificates. See [quantified proofs](fol_proof.md).
+
+## Block 17: Arithmetic theory layer
+
+Arithmetic goals use the first-order AST. The arithmetic search engine constructs
+proof trees using oriented equations and explicit induction instances. A theory
+membership checker admits only the selected recursion/PA axioms and syntactically
+valid induction instances, and the existing FOL kernel checks every proof node.
+The existing propositional and neural paths are unchanged. See [arithmetic](arithmetic.md).
