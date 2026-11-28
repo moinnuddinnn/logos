@@ -105,3 +105,11 @@ into explicit Lean 4 declarations. Arithmetic proofs additionally discharge theo
 axioms and induction instances over `Nat`. The bridge checks the original certificate
 before translation and can invoke a pinned Lean toolchain for an independent external
 check. See [Lean bridge](lean.md) for the semantic boundary and commands.
+
+## Mathlib library-assisted backend (Block 19)
+
+A separate Lean-backed path indexes theorem names and types, ranks candidate
+lemmas lexically or with a small relevance MLP, and checks restricted closed Nat
+goals through `lake env lean`. Axiom auditing rejects unexpected dependencies.
+This does not change the internal proof kernels, proof certificates or trained
+propositional policies. See [Mathlib integration](mathlib.md).
