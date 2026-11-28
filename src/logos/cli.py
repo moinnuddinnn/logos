@@ -8,6 +8,7 @@ from logos import __version__
 from logos.arithmetic import cli as pa_cli
 from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
 from logos.lean import cli as lean_cli
+from logos.library import cli as library_cli
 from logos.logic import fol_cli, fol_proof_cli
 from logos.logic.ast import atoms, format_formula, format_tree
 from logos.logic.normal_forms import (
@@ -195,9 +196,17 @@ def main(argv=None):
     fol_proof_cli.register(commands)
     pa_cli.register(commands)
     lean_cli.register(commands)
+    library_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Lean 4 Integration")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Mathlib Integration")
+    elif args.command in library_cli.COMMANDS:
+        try:
+            return library_cli.run(args)
+        except ImportError:
+            parser.exit(2, "logos: install NumPy support with pip install -e '.[ann]'\n")
+        except (ValueError, OSError, RecursionError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
     elif args.command in pa_cli.COMMANDS | lean_cli.COMMANDS:
         try:
             return pa_cli.run(args) if args.command in pa_cli.COMMANDS else lean_cli.run(args)
