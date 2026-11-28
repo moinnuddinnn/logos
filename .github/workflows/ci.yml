@@ -52,3 +52,7 @@ jobs:
       - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos prove 'P | !P' --model /tmp/logos-ann/model.npz --trace /tmp/logos-search.json --certificate /tmp/logos-guided.json
       - run: logos verify /tmp/logos-guided.json --goal 'P | !P' --theorem
       - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos search-benchmark /tmp/logos-dataset --model /tmp/logos-ann/model.npz --count 5
+      - run: logos mcts-prove 'P | !P' --strategy uct --certificate /tmp/logos-mcts.json --stats /tmp/logos-mcts-stats.json
+      - run: logos verify /tmp/logos-mcts.json --goal 'P | !P' --theorem
+      - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos mcts-prove 'P -> P' --model /tmp/logos-ann/model.npz
+      - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos mcts-benchmark /tmp/logos-dataset --model /tmp/logos-ann/model.npz --count 5

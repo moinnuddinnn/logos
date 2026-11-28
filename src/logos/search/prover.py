@@ -254,17 +254,7 @@ def _bounded(name, value, low, high):
         raise SearchError(f"{name} must be an integer between {low} and {high}")
 
 
-def prove(
-    goal: Formula, premises: Iterable[Formula] = (), *, max_depth: int = DEFAULT_MAX_DEPTH,
-    max_states: int = DEFAULT_MAX_STATES, max_lines: int = DEFAULT_MAX_LINES,
-    max_atoms: int = DEFAULT_MAX_ATOMS, scorer: Scorer | None = None,
-    trace: Trace | None = None,
-) -> SearchResult:
-    """Return a checked proof, a real countermodel, or an inconclusive search result.
-
-    The heuristic proof search is not guaranteed to find every valid proposition.
-    The optional semantic precheck is bounded independently by max_atoms.
-    """
+def _prepare(goal, premises, max_depth, max_states, max_lines, max_atoms):
     _bounded("max_depth", max_depth, 0, 32)
     _bounded("max_states", max_states, 1, 1_000_000)
     _bounded("max_lines", max_lines, 1, MAX_LINES)
@@ -285,15 +275,34 @@ def prove(
             raise SearchError("Search input exceeds 4096 formula nodes")
     except VerificationError as exc:
         raise SearchError(str(exc)) from exc
-    search = _Search(max_states, scorer, trace)
     valuations = 0
     variables = {name for f in (*premises, goal) for name in atoms(f)}
     if len(variables) <= max_atoms:
         check = entails(premises, goal, max_atoms=max_atoms)
         valuations = check.examined
         if check.countermodel is not None:
-            return SearchResult(Status.COUNTERMODEL, None, check.countermodel, 0, 0,
-                                valuations, "Countermodel found by classical semantics")
+            return premises, valuations, check.countermodel
+    return premises, valuations, None
+
+
+def prove(
+    goal: Formula, premises: Iterable[Formula] = (), *, max_depth: int = DEFAULT_MAX_DEPTH,
+    max_states: int = DEFAULT_MAX_STATES, max_lines: int = DEFAULT_MAX_LINES,
+    max_atoms: int = DEFAULT_MAX_ATOMS, scorer: Scorer | None = None,
+    trace: Trace | None = None,
+) -> SearchResult:
+    """Return a checked proof, a real countermodel, or an inconclusive search result.
+
+    The heuristic proof search is not guaranteed to find every valid proposition.
+    The optional semantic precheck is bounded independently by max_atoms.
+    """
+    premises, valuations, countermodel = _prepare(
+        goal, premises, max_depth, max_states, max_lines, max_atoms
+    )
+    if countermodel is not None:
+        return SearchResult(Status.COUNTERMODEL, None, countermodel, 0, 0,
+                            valuations, "Countermodel found by classical semantics")
+    search = _Search(max_states, scorer, trace)
     known = {p: _Plan(p) for p in premises}
     depth = 0
     try:
