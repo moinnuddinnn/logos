@@ -27,3 +27,8 @@ See [automated search](search.md).
 A later neural model ranks candidate inference actions; it cannot certify proofs.
 A future Lean adapter will offer external formal checking. No neural packages are
 required for this block. See [semantics](semantics.md).
+
+The dataset generator samples formula templates and random formulas, invokes the bounded
+prover, and extracts teacher-forced local inference examples from checked certificates.
+Problem-level structural groups keep atom-renamed copies in the same data partition.
+JSONL splits and a manifest are audited before model training. See [datasets](datasets.md).
