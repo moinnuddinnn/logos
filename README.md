@@ -107,3 +107,14 @@ logos fol-verify /tmp/fol-proof.json --goal 'forall x. x=x' --theorem
 
 See [quantified proof search](docs/fol_proof.md) for the independent first-order
 kernel, equality, eigenparameter restrictions, unification, and bounded search.
+
+### Block 17 — Peano arithmetic
+
+```sh
+logos pa-axioms
+logos pa-prove 'forall x. forall y. add(x,y)=add(y,x)' --certificate /tmp/pa.json
+logos pa-verify /tmp/pa.json --goal 'forall x. forall y. add(x,y)=add(y,x)'
+```
+
+Proof-producing arithmetic rewriting, induction and theory-relative certificate
+checking are documented in [docs/arithmetic.md](docs/arithmetic.md).

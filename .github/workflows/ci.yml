@@ -68,3 +68,7 @@ jobs:
       - run: logos fol-prove 'Q(a)' --premise 'forall x. P(x) -> Q(x)' --premise 'P(a)'
       - run: logos fol-prove 'forall x. x=x' --certificate /tmp/logos-fol.json
       - run: logos fol-verify /tmp/logos-fol.json --goal 'forall y. y=y' --theorem
+      - run: logos pa-normalize 'mul(succ(succ(zero)),succ(succ(zero)))'
+      - run: logos pa-prove 'forall x. forall y. add(x,y)=add(y,x)' --certificate /tmp/logos-pa.json
+      - run: logos pa-verify /tmp/logos-pa.json --goal 'forall a. forall b. add(a,b)=add(b,a)'
+      - run: logos pa-prove 'forall x. add(x,zero)=x' --theory recursive

@@ -5,6 +5,7 @@ import json
 from itertools import chain
 
 from logos import __version__
+from logos.arithmetic import cli as pa_cli
 from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
 from logos.logic import fol_cli, fol_proof_cli
 from logos.logic.ast import atoms, format_formula, format_tree
@@ -191,9 +192,15 @@ def main(argv=None):
     rl_cli.register(commands)
     fol_cli.register(commands)
     fol_proof_cli.register(commands)
+    pa_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Quantified Proof Search")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Peano Arithmetic")
+    elif args.command in pa_cli.COMMANDS:
+        try:
+            return pa_cli.run(args)
+        except (ValueError, OSError, RecursionError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
     elif args.command in fol_cli.COMMANDS | fol_proof_cli.COMMANDS:
         try:
             return (fol_cli.run(args) if args.command in fol_cli.COMMANDS
