@@ -54,6 +54,7 @@ from logos.search.prover import (
 from logos.training import ann_cli, mcts_cli, prediction_cli, rl_cli, search_cli
 from logos.verification.certificate import fingerprint, load_certificate, save_certificate
 from logos.verification.kernel import VerificationError, verify
+from logos.workspace import cli as workspace_cli
 
 
 def _witness(valuation):
@@ -199,9 +200,12 @@ def main(argv=None):
     lean_cli.register(commands)
     library_cli.register(commands)
     benchmark_cli.register(commands)
+    workspace_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Scientific Benchmarking")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Interactive Theorem Workspace")
+    elif args.command == "workspace":
+        return workspace_cli.run(args)
     elif args.command in library_cli.COMMANDS | benchmark_cli.COMMANDS:
         try:
             return (benchmark_cli.run(args) if args.command in benchmark_cli.COMMANDS
