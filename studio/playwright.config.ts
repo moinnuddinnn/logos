@@ -1,9 +1,40 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from '@playwright/test';
+
+const ports = process.env.LOGOS_E2E_PORTS ?? execFileSync('python', ['-c', `
+import socket
+with socket.socket() as api, socket.socket() as ui:
+    api.bind(('127.0.0.1', 0))
+    ui.bind(('127.0.0.1', 0))
+    print(f'{api.getsockname()[1]} {ui.getsockname()[1]}')
+`], { encoding: 'utf8' }).trim();
+
+process.env.LOGOS_E2E_PORTS = ports;
+
+const [apiPort, uiPort] = ports.split(' ').map(Number);
+const apiURL = `http://127.0.0.1:${apiPort}`;
+const uiURL = `http://127.0.0.1:${uiPort}`;
+
 export default defineConfig({
- testDir: './tests', timeout: 120000,
- use: {baseURL:'http://127.0.0.1:5173', browserName:'chromium'},
- webServer: [
-  {command:'cd .. && python -m uvicorn logos.api.app:app --host 127.0.0.1 --port 8000',url:'http://127.0.0.1:8000/api/health',reuseExistingServer:!process.env.CI},
-  {command:'npm run dev',url:'http://127.0.0.1:5173',reuseExistingServer:!process.env.CI},
- ],
+  testDir: './tests',
+  timeout: 120000,
+  use: {
+    baseURL: uiURL,
+    browserName: 'chromium',
+  },
+  webServer: [
+    {
+      command: `cd .. && python -m uvicorn logos.api.app:app --host 127.0.0.1 --port ${apiPort}`,
+      url: `${apiURL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 120000,
+    },
+    {
+      command: `npm run dev -- --port ${uiPort} --strictPort`,
+      env: { LOGOS_API_PORT: String(apiPort) },
+      url: uiURL,
+      reuseExistingServer: false,
+      timeout: 120000,
+    },
+  ],
 });
