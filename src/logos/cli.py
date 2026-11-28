@@ -26,6 +26,8 @@ from logos.parser.parser import ParseError, parse
 from logos.parser.tokenizer import TokenizeError, tokenize
 from logos.proof.deduction import ProofError, Rule, format_proof
 from logos.proof.script import load_script
+from logos.verification.certificate import fingerprint, load_certificate, save_certificate
+from logos.verification.kernel import VerificationError, verify
 
 
 def _witness(valuation):
@@ -122,10 +124,16 @@ def main(argv=None):
     deduction = commands.add_parser("deduce", help="Execute a JSON natural deduction script")
     deduction.add_argument("path")
     deduction.add_argument("--ascii", action="store_true")
+    deduction.add_argument("--certificate", help="Export a checked JSON certificate")
+    checker = commands.add_parser("verify", help="Independently check a proof certificate")
+    checker.add_argument("path")
+    checker.add_argument("--goal", help="Require this exact parsed goal")
+    checker.add_argument("--premise", action="append", help="Require this ordered premise list")
+    checker.add_argument("--theorem", action="store_true", help="Require no external premises")
     commands.add_parser("rules", help="List natural deduction rules")
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Natural Deduction")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Independent Proof Verification")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
@@ -159,10 +167,34 @@ def main(argv=None):
     elif args.command == "deduce":
         try:
             proof = load_script(args.path)
-        except (ProofError, TokenizeError, ParseError) as exc:
+            if args.certificate:
+                save_certificate(proof, args.certificate)
+        except (ProofError, TokenizeError, ParseError, VerificationError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
         print(format_proof(proof, ascii=args.ascii))
         print("Goal established: " + format_formula(proof.goal, ascii=args.ascii))
+        if args.certificate:
+            print("Certificate saved: " + args.certificate)
+    elif args.command == "verify":
+        try:
+            if args.theorem and args.premise:
+                raise VerificationError("Cannot combine --theorem and --premise")
+            proof = load_certificate(args.path)
+            expected = () if args.theorem else (
+                tuple(parse(p) for p in args.premise) if args.premise else None
+            )
+            result = verify(proof, expected_goal=parse(args.goal) if args.goal is not None else None,
+                            expected_premises=expected)
+            digest = fingerprint(proof)
+        except (VerificationError, TokenizeError, ParseError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
+        print("Verified: True")
+        print("Goal: " + format_formula(proof.goal))
+        print("Premises: " + (", ".join(map(format_formula, proof.premises)) or "(none)"))
+        print(f"Checked lines: {result.checked_lines}")
+        used = ", ".join(map(str, sorted(result.premise_lines))) or "(none)"
+        print("Used premise lines: " + used)
+        print("SHA-256: " + digest)
     else:
         parser.print_help()
     return 0
