@@ -72,3 +72,26 @@ jobs:
       - run: logos pa-prove 'forall x. forall y. add(x,y)=add(y,x)' --certificate /tmp/logos-pa.json
       - run: logos pa-verify /tmp/logos-pa.json --goal 'forall a. forall b. add(a,b)=add(b,a)'
       - run: logos pa-prove 'forall x. add(x,zero)=x' --theory recursive
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[dev,ann]'
+      - name: Install elan
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lean --version
+      - run: lake build
+      - run: python -m pytest -q tests/test_lean_bridge.py
+      - run: logos prove 'P | !P' --certificate /tmp/lean-prop.json
+      - run: logos lean-verify /tmp/lean-prop.json --kind prop
+      - run: logos fol-prove 'forall x. exists y. x=y' --certificate /tmp/lean-fol.json
+      - run: logos lean-verify /tmp/lean-fol.json --kind fol
+      - run: logos pa-prove 'forall x. forall y. add(x,y)=add(y,x)' --certificate /tmp/lean-pa.json
+      - run: logos lean-export /tmp/lean-pa.json --kind pa --output /tmp/LogosExport.lean
+      - run: lean /tmp/LogosExport.lean
+      - run: logos lean-verify /tmp/lean-pa.json --kind pa
