@@ -83,3 +83,15 @@ for budgets, root diagnostics, benchmark results and limitations.
 Block 14 adds a verified episodic proof environment and NumPy actor/value
 networks, trained from proof outcomes. See [reinforcement learning](docs/rl.md)
 for commands, experimental results and limitations. Install `.[dev,ann]`.
+
+## Block 15: First-order syntax
+
+```sh
+logos fol-parse 'forall x. (P(x) -> Q(x))' --tree --symbols
+logos fol-alpha 'forall x. P(x)' 'forall y. P(y)'
+logos fol-substitute 'forall y. R(?x,y)' --var x --term '?y'
+```
+
+See [first-order logic](docs/first_order.md) for the grammar, binding conventions,
+alpha equivalence, capture-avoiding substitution and current limits. Quantified
+proof search is not yet implemented; the existing neural prover is propositional.

@@ -72,3 +72,11 @@ The RL environment samples individual proof-search actions. The independent
 kernel supplies terminal success, and discounted returns train an action-specific
 actor with a replay-fitted value baseline. The actor can order DFS actions or
 supply PUCT priors. The critic does not yet evaluate MCTS leaves. See [RL](rl.md).
+
+## Block 15: First-order syntax and variable binding
+
+The `logic.first_order` and `parser.first_order` modules define a separate syntax
+layer for terms, predicates, equality and quantifiers. Free-variable analysis,
+alpha equivalence and capture-avoiding substitution operate on immutable trees.
+The `fol-*` CLI family uses this layer without changing the propositional proof
+kernel or checkpoint formats. See [first-order syntax](first_order.md).
