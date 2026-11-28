@@ -26,6 +26,14 @@ from logos.parser.parser import ParseError, parse
 from logos.parser.tokenizer import TokenizeError, tokenize
 from logos.proof.deduction import ProofError, Rule, format_proof
 from logos.proof.script import load_script
+from logos.search.prover import (
+    DEFAULT_MAX_DEPTH,
+    DEFAULT_MAX_LINES,
+    DEFAULT_MAX_STATES,
+    SearchError,
+    Status,
+    prove,
+)
 from logos.verification.certificate import fingerprint, load_certificate, save_certificate
 from logos.verification.kernel import VerificationError, verify
 
@@ -130,10 +138,19 @@ def main(argv=None):
     checker.add_argument("--goal", help="Require this exact parsed goal")
     checker.add_argument("--premise", action="append", help="Require this ordered premise list")
     checker.add_argument("--theorem", action="store_true", help="Require no external premises")
+    automatic = commands.add_parser("prove", help="Search for an independently checked proof")
+    automatic.add_argument("formula")
+    automatic.add_argument("--premise", action="append", default=[])
+    automatic.add_argument("--max-depth", type=int, default=DEFAULT_MAX_DEPTH)
+    automatic.add_argument("--max-states", type=int, default=DEFAULT_MAX_STATES)
+    automatic.add_argument("--max-lines", type=int, default=DEFAULT_MAX_LINES)
+    automatic.add_argument("--max-atoms", type=int, default=DEFAULT_MAX_ATOMS)
+    automatic.add_argument("--ascii", action="store_true")
+    automatic.add_argument("--certificate", help="Export only a verified proof")
     commands.add_parser("rules", help="List natural deduction rules")
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Independent Proof Verification")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Automated Symbolic Proof Search")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
@@ -175,6 +192,31 @@ def main(argv=None):
         print("Goal established: " + format_formula(proof.goal, ascii=args.ascii))
         if args.certificate:
             print("Certificate saved: " + args.certificate)
+    elif args.command == "prove":
+        try:
+            result = prove(
+                parse(args.formula), tuple(parse(p) for p in args.premise),
+                max_depth=args.max_depth, max_states=args.max_states,
+                max_lines=args.max_lines, max_atoms=args.max_atoms,
+            )
+            if result.proof is not None and args.certificate:
+                save_certificate(result.proof, args.certificate)
+        except (SearchError, TokenizeError, ParseError, VerificationError, RecursionError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
+        print(f"Status: {result.status.value}")
+        print(f"Search work: {result.states}; depth: {result.depth}")
+        print(f"Valuations examined: {result.valuations}")
+        if result.status == Status.PROVED:
+            print(format_proof(result.proof, ascii=args.ascii))
+            print("Independently verified: True")
+            if args.certificate:
+                print("Certificate saved: " + args.certificate)
+        elif result.status == Status.COUNTERMODEL:
+            print("Countermodel: " + _witness(result.countermodel))
+            return 1
+        else:
+            print("Reason: " + result.reason)
+            return 3
     elif args.command == "verify":
         try:
             if args.theorem and args.premise:
