@@ -33,10 +33,12 @@ ruff check .
 
 ## Current milestone
 
-Block 9: versioned mathematical expression encoding, fixed-width structural features,
-sequence token IDs, dynamic padding and audited dataset export.
+Block 10: NumPy multilayer perceptron, explicit backpropagation, SGD and Adam,
+validation-selected checkpoints and held-out rule classification metrics.
 See [encoding](docs/encoding.md), [dataset generation](docs/datasets.md) and [proof search](docs/search.md).
-Neural training is not yet implemented; symbolic search remains heuristic and may return UNKNOWN.
+Neural training is optional (`pip install -e ".[dev,ann]"`). The classifier predicts local deduction
+rules; it does not yet guide search. Symbolic search remains heuristic and may return UNKNOWN.
+See [neural training](docs/ann.md).
 
 
 ## Roadmap

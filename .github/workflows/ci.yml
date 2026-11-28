@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: python -m pip install -e '.[dev]'
+      - run: python -m pip install -e '.[dev,ann]'
       - run: ruff check .
       - run: python -m pytest --cov=logos --cov-report=term-missing
       - run: logos tokenize 'P -> Q'
@@ -44,3 +44,6 @@ jobs:
       - run: logos dataset-check /tmp/logos-dataset
       - run: logos encode 'Q' --premise 'P -> Q' --premise P
       - run: logos dataset-encode /tmp/logos-dataset --output /tmp/logos-encoded
+      - run: logos ann-check
+      - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos ann-train /tmp/logos-encoded --output /tmp/logos-ann --hidden 16 --epochs 2
+      - run: logos ann-evaluate /tmp/logos-encoded --model /tmp/logos-ann/model.npz
