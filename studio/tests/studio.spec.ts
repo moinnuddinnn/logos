@@ -15,3 +15,24 @@ test('proves and exports a theorem using the real local API', async ({page})=>{
  await page.getByRole('button',{name:/Prove theorem/}).click();
  await expect(page.getByText('PROVED',{exact:true})).toBeVisible({timeout:90000});
 });
+
+test('quantifier diagnostics and Mathlib controls', async ({page})=>{
+ await page.goto('/');
+ await expect(page.getByText('Local engine connected')).toBeVisible();
+ await page.getByRole('button',{name:/Quantified commutativity/}).click();
+ const prove=page.getByRole('button',{name:/Prove theorem/});
+ await expect(prove).toBeEnabled();
+ await page.locator('.monaco-editor .view-lines').click();
+ await page.keyboard.press('Control+a');
+ await page.keyboard.insertText('forall x P(x)');
+ await expect(page.getByRole('alert')).toContainText('use forall x. P(x)');
+ await expect(prove).toBeDisabled();
+ await page.getByRole('button',{name:/Quantified commutativity/}).click();
+ await expect(prove).toBeEnabled();
+ await prove.click();
+ await expect(page.getByText('PROVED',{exact:true})).toBeVisible({timeout:90000});
+ await page.getByRole('button',{name:/Prime two/}).click();
+ await expect(page.getByLabel('Lemma name or search query')).toBeVisible();
+ await expect(page.getByLabel('Time budget (seconds)')).toHaveValue('120');
+ await expect(page.getByLabel('Candidate limit')).toHaveValue('5');
+});

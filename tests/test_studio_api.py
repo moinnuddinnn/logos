@@ -60,3 +60,61 @@ def test_health_and_origin():
             'Origin': 'https://untrusted.example',
         }).status_code == 403
         assert client.get('/api/health', headers={'Host': 'evil.example'}).status_code == 400
+
+
+@pytest.mark.parametrize(('payload', 'message'), [
+    ({'mode': 'fol', 'goal': '(forall x P(x))'}, 'use forall x. P(x)'),
+    ({'mode': 'fol', 'goal': 'forall x. P(x)\nP(a)'}, 'one formula per field'),
+    ({'mode': 'fol', 'goal': 'Q(a)', 'premises': ['P(a', 'Q(a)']}, 'Premise 1:'),
+    ({'mode': 'mathlib', 'goal': 'P(zero)'}, 'Unsupported natural-number symbol'),
+])
+def test_readable_diagnostics(payload, message):
+    with TestClient(app) as client:
+        for endpoint in ('validate', 'jobs'):
+            response = client.post('/api/' + endpoint, json=payload)
+            assert response.status_code == 422
+            detail = response.json()['detail'][0]
+            assert message in detail['msg']
+            assert 'input' not in detail
+            assert 'ctx' not in detail
+
+
+def test_corrected_quantified_examples():
+    with TestClient(app) as client:
+        for payload in (
+            {'mode': 'fol', 'goal': '(forall x. (P(x) & Q(x))) -> (forall x. (Q(x) & P(x)))'},
+            {'mode': 'fol', 'goal': 'Q(a)', 'premises': ['forall x. (P(x) -> Q(x))', 'P(a)']},
+        ):
+            assert client.post('/api/validate', json=payload).json() == {'valid': True}
+            assert completed(client, payload)['verified']
+
+
+def test_library_hint():
+    from logos.api.jobs import library_query
+
+    assert library_query('Prime(succ(succ(zero)))', '') == 'Nat.prime_two'
+    assert library_query(' Prime( succ(succ(zero)) ) ', '') == 'Nat.prime_two'
+    assert library_query('Prime(succ(succ(zero)))', '  Nat.prime_two  ') == 'Nat.prime_two'
+    assert library_query('Prime(zero)', '') == ''
+    assert library_query('Prime(succ(succ(zero)))', 'other') == 'other'
+
+
+def test_library_job_configuration(monkeypatch):
+    from logos.api import jobs as backend
+
+    calls = []
+
+    def invoke(args, timeout=90):
+        calls.append((args, timeout))
+        return 3, '{"status":"UNKNOWN","attempts":[]}'
+
+    monkeypatch.setattr(backend, 'invoke', invoke)
+    with TestClient(app) as client:
+        result = completed(client, {'mode': 'mathlib', 'goal': 'Prime(succ(succ(zero)))',
+                                    'library_timeout': 150, 'candidates': 7})
+    assert result['status'] == 'UNKNOWN' and not result['verified']
+    args, timeout = calls[0]
+    assert args[args.index('--query') + 1] == 'Nat.prime_two'
+    assert args[args.index('--timeout') + 1] == '150'
+    assert args[args.index('--top-k') + 1] == '7'
+    assert timeout == 165

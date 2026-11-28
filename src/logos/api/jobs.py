@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from uuid import uuid4
 
+from logos.parser.first_order import parse_formula
 from logos.workspace.session import Session
 
 
@@ -36,13 +37,23 @@ def invoke(args, timeout=90):
     return process.returncode, output[-250000:]
 
 
+def library_query(goal, query):
+    """Explicit override, plus a narrow exact-AST hint for the prime-two example."""
+    if query.strip():
+        return query.strip()
+    if parse_formula(goal) == parse_formula('Prime(succ(succ(zero)))'):
+        return 'Nat.prime_two'
+    return ''
+
+
 def solve(request):
     session = Session(mode=request['mode'], goal=request['goal'],
                       premises=request['premises'], strategy=request['strategy'])
     session.options.update(depth=request['depth'], work=request['work'],
                            simulations=request['simulations'], seed=request['seed'])
     if session.mode == 'mathlib':
-        session.options['top'] = 3
+        session.options['top'] = request.get('candidates', 5)
+        session.options['query'] = library_query(request['goal'], request.get('query', ''))
         if not Path(session.options['index']).is_file():
             session.options['index'] = 'examples/mathlib/demo-index.jsonl'
     result = {'status': 'ERROR', 'output': '', 'certificate': None, 'lean': 'NOT_RUN',
@@ -51,8 +62,11 @@ def solve(request):
         path = Path(directory) / ('proof.lean' if session.mode == 'mathlib' else 'proof.json')
         args = session.proof_args(str(path))
         if session.mode == 'mathlib':
-            args += ['--timeout', '25']
-        code, output = invoke(args)
+            budget = request.get('library_timeout', 120)
+            args += ['--timeout', str(budget)]
+            code, output = invoke(args, timeout=budget + 15)
+        else:
+            code, output = invoke(args)
         result['output'] = output
         result['status'] = {0: 'PROVED', 1: 'COUNTERMODEL', 3: 'UNKNOWN',
                             124: 'TIMEOUT'}.get(code, 'ERROR')

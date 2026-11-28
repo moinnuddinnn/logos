@@ -25,9 +25,10 @@ servers on a LAN or the internet: authentication and multi-user isolation are no
 
 * Propositional, first-order, PA, recursive and Mathlib modes.
 * Seven propositional search strategies; default supervised and RL checkpoint paths.
-* Monaco syntax highlighting and KaTeX notation preview (not a syntax validator).
+* Monaco syntax highlighting, debounced parser diagnostics and KaTeX notation preview.
+  Preview is gated on successful validation, which does not establish provability.
 * Premise editing, search budget controls, proof lines and collapsible proof trees.
-* Asynchronous job polling, structured status, raw diagnostics, JSON/Lean download.
+* Asynchronous job polling, structured status, readable diagnostics, raw output tab and JSON/Lean download.
 * Optional external Lean verification for LOGOS certificates; Mathlib checks Lean
   and the axiom audit as part of its normal proof operation.
 
@@ -41,11 +42,14 @@ SQLite persistence, cancellation and Tauri packaging are subsequent milestones.
 ## API
 
 `GET /api/health` checks local artifact presence. `POST /api/jobs` accepts mode,
-goal, premises, strategy, depth, work, simulations, seed and lean. `GET
+goal, premises, strategy, depth, work, simulations, seed and lean, plus optional
+query, candidates and library_timeout for Mathlib. `POST /api/validate` checks
+the same input without running search. `GET
 /api/jobs/{id}` polls state and returns the result once done. The process executes
 fixed CLI arguments, never shell input; output paths are temporary. A maximum of
 2 jobs execute concurrently, 8 are active, and 24 records are retained in memory.
-Each child command has a 90-second timeout. On Ubuntu a timed-out process group is
+Ordinary child commands have a 90-second timeout. Mathlib has a configurable
+30–180 second internal budget (default 120), plus 15 seconds for outer process overhead. On Ubuntu a timed-out process group is
 terminated. The work limits are not operating-system memory limits. Successful
 internal certificates are separately checked against the requested goal and premises
 (or the requested arithmetic theory). A failed optional Lean check is displayed
@@ -64,3 +68,13 @@ npm run test:e2e
 The initial authoring environment could run Python tests but had no npm registry
 access or Lean executable. The actual browser test, TypeScript type check, dependency
 resolution and Vite build need local/CI execution. Commit the generated package-lock.json.
+
+## Troubleshooting first-order and Mathlib input
+
+Use `forall x. P(x)`, including the period. Enter only the conclusion in Goal;
+put each assumption in its own Premise field. For the Prime two example, a
+parsed exact-formula hint suggests `Nat.prime_two` when the query is blank.
+You can override the query, candidate count and time budget in the inspector.
+The hint is not a proof: the indexed lemma must still be checked by Lean and
+pass the axiom audit. Other goals still use lexical retrieval by default.
+An invalid input is distinct from UNKNOWN (no proof found) and COUNTERMODEL.
