@@ -85,7 +85,7 @@ jobs:
           curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: lean --version
-      - run: lake build
+      - run: lean LogosBridge.lean
       - run: python -m pytest -q tests/test_lean_bridge.py
       - run: logos prove 'P | !P' --certificate /tmp/lean-prop.json
       - run: logos lean-verify /tmp/lean-prop.json --kind prop
@@ -95,3 +95,22 @@ jobs:
       - run: logos lean-export /tmp/lean-pa.json --kind pa --output /tmp/LogosExport.lean
       - run: lean /tmp/LogosExport.lean
       - run: logos lean-verify /tmp/lean-pa.json --kind pa
+  mathlib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -e '.[dev,ann]'
+      - name: Install elan
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake update
+      - run: lake exe cache get
+      - run: LOGOS_TEST_MATHLIB=1 OPENBLAS_NUM_THREADS=1 python -m pytest -q tests/test_mathlib.py
+      - run: logos mathlib-search 'addition commutativity' --index examples/mathlib/demo-index.jsonl
+      - run: logos mathlib-prove 'forall x. forall y. add(x,y)=add(y,x)' --query 'Nat.add_comm' --index examples/mathlib/demo-index.jsonl --top-k 5 --output /tmp/LibraryProof.lean
+      - run: lake env lean /tmp/LibraryProof.lean
