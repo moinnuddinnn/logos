@@ -49,3 +49,6 @@ jobs:
       - run: logos ann-evaluate /tmp/logos-encoded --model /tmp/logos-ann/model.npz
       - run: logos predict-rule Q --premise P --premise 'P -> Q' --model /tmp/logos-ann/model.npz --applicable-only
       - run: logos ann-report /tmp/logos-dataset --model /tmp/logos-ann/model.npz --split test
+      - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos prove 'P | !P' --model /tmp/logos-ann/model.npz --trace /tmp/logos-search.json --certificate /tmp/logos-guided.json
+      - run: logos verify /tmp/logos-guided.json --goal 'P | !P' --theorem
+      - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos search-benchmark /tmp/logos-dataset --model /tmp/logos-ann/model.npz --count 5
