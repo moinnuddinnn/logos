@@ -60,3 +60,14 @@ logos ann-report datasets/generated/v1 --model runs/ann-v1/model.npz --split tes
 10. First-order logic, arithmetic and Lean 4 integration
 
 See [architecture](docs/architecture.md).
+
+### Neural-guided proof search (Block 12)
+
+```bash
+logos prove 'P | !P' --model runs/ann-v1/model.npz --trace runs/search-trace.json
+logos search-benchmark datasets/generated/v1 --model runs/ann-v1/model.npz --count 500
+```
+
+An optional ANN changes the ordering of candidate actions, not the proof calculus or
+verification criteria. See [search guidance](docs/guided_search.md) for the experimental
+limitations and the trace format.

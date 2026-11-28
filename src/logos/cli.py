@@ -38,15 +38,15 @@ from logos.parser.parser import ParseError, parse
 from logos.parser.tokenizer import TokenizeError, tokenize
 from logos.proof.deduction import ProofError, Rule, format_proof
 from logos.proof.script import load_script
+from logos.search.actions import Trace
 from logos.search.prover import (
     DEFAULT_MAX_DEPTH,
     DEFAULT_MAX_LINES,
     DEFAULT_MAX_STATES,
-    SearchError,
     Status,
     prove,
 )
-from logos.training import ann_cli, prediction_cli
+from logos.training import ann_cli, prediction_cli, search_cli
 from logos.verification.certificate import fingerprint, load_certificate, save_certificate
 from logos.verification.kernel import VerificationError, verify
 
@@ -160,6 +160,9 @@ def main(argv=None):
     automatic.add_argument("--max-atoms", type=int, default=DEFAULT_MAX_ATOMS)
     automatic.add_argument("--ascii", action="store_true")
     automatic.add_argument("--certificate", help="Export only a verified proof")
+    automatic.add_argument("--model", help="Optional ANN checkpoint for action ordering")
+    automatic.add_argument("--trace", help="Write bounded search decisions to a new JSON file")
+    automatic.add_argument("--trace-limit", type=int, default=2000)
     data = commands.add_parser("dataset-generate", help="Generate verified proof data")
     data.add_argument("--output", required=True)
     data.add_argument("--count", type=int, default=100)
@@ -182,9 +185,17 @@ def main(argv=None):
     commands.add_parser("rules", help="List natural deduction rules")
     ann_cli.register(commands)
     prediction_cli.register(commands)
+    search_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Neural Rule Prediction")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Neural-Guided Proof Search")
+    elif args.command == "search-benchmark":
+        try:
+            search_cli.run(args)
+        except ImportError:
+            parser.exit(2, "logos: install NumPy support with pip install -e '.[ann]'\n")
+        except (ValueError, OSError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
     elif args.command in {"ann-check", "ann-train", "ann-evaluate"} | prediction_cli.COMMANDS:
         try:
             if args.command in prediction_cli.COMMANDS:
@@ -276,15 +287,23 @@ def main(argv=None):
             print("Certificate saved: " + args.certificate)
     elif args.command == "prove":
         try:
+            policy = search_cli.policy_for(args.model)
+            trace = Trace(args.trace_limit) if args.trace else None
             result = prove(
                 parse(args.formula), tuple(parse(p) for p in args.premise),
                 max_depth=args.max_depth, max_states=args.max_states,
-                max_lines=args.max_lines, max_atoms=args.max_atoms,
+                max_lines=args.max_lines, max_atoms=args.max_atoms, scorer=policy, trace=trace,
             )
+            if trace is not None:
+                search_cli.save_trace(args.trace, trace, result)
             if result.proof is not None and args.certificate:
                 save_certificate(result.proof, args.certificate)
-        except (SearchError, TokenizeError, ParseError, VerificationError, RecursionError) as exc:
+        except ImportError:
+            parser.exit(2, "logos: install NumPy support with pip install -e '.[ann]'\n")
+        except (ValueError, OSError, RecursionError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
+        if policy is not None:
+            print(f"Guidance: neural; policy calls: {policy.calls}; fallbacks: {policy.fallbacks}")
         print(f"Status: {result.status.value}")
         print(f"Search work: {result.states}; depth: {result.depth}")
         print(f"Valuations examined: {result.valuations}")
