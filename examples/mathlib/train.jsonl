@@ -1,0 +1,6 @@
+{"query":"natural number addition commutativity", "relevant":["Nat.add_comm"]}
+{"query":"natural number multiplication associativity", "relevant":["Nat.mul_assoc"]}
+{"query":"gcd commutativity", "relevant":["Nat.gcd_comm"]}
+{"query":"prime number 2", "relevant":["Nat.prime_two"]}
+{"query":"zero add on left", "relevant":["Nat.zero_add"]}
+{"query":"natural number divisibility reflexivity", "relevant":["Nat.dvd_refl"]}
