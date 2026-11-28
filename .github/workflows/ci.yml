@@ -36,3 +36,7 @@ jobs:
       - run: logos deduce examples/proofs/identity.json --certificate /tmp/logos-identity.json
       - run: logos verify /tmp/logos-identity.json --goal 'P -> P' --theorem
       - run: logos verify examples/certificates/cases.json --goal R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
+      - run: logos prove '(P & Q) -> (Q & P)'
+      - run: logos prove 'P | !P' --certificate /tmp/logos-lem.json
+      - run: logos verify /tmp/logos-lem.json --goal 'P | !P' --theorem
+      - run: logos prove R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
