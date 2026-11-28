@@ -14,13 +14,16 @@ logos tokenize '(P -> Q) & (Q -> R) -> (P -> R)'
 logos evaluate '((P -> Q) & P) -> Q'
 logos truth-table 'P -> Q'
 logos entails 'Q' --premise 'P' --premise 'P -> Q'
+logos equivalent 'P -> Q' '!P | Q'
+logos normalize 'P | (Q & R)' --form cnf
+logos simplify 'P | !P'
 python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
 ## Current milestone
 
-Block 3: classical propositional semantics, including Boolean evaluation, streamed truth tables, validity, satisfiability and countermodels for semantic entailment. Formal proof construction and neural training are not yet implemented. See [parser grammar](docs/parser.md) and [semantics](docs/semantics.md).
+Block 4: logical equivalence, countermodels, implication elimination, NNF, CNF, DNF and local Boolean simplification. Transformations preserve classical truth values over the original atoms. See [normal forms](docs/normal-forms.md), [parser grammar](docs/parser.md) and [semantics](docs/semantics.md). Formal proof construction and neural training are not yet implemented.
 
 ## Roadmap
 
