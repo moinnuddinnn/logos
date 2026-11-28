@@ -5,6 +5,16 @@ from itertools import chain
 
 from logos import __version__
 from logos.logic.ast import atoms, format_formula, format_tree
+from logos.logic.normal_forms import (
+    DEFAULT_MAX_NODES,
+    NormalForm,
+    TransformationError,
+    eliminate_implications,
+    equivalent,
+    is_normal_form,
+    normalize,
+    simplify,
+)
 from logos.logic.semantics import (
     DEFAULT_MAX_ATOMS,
     SemanticError,
@@ -29,7 +39,9 @@ def _semantic_commands(commands):
     for command in (summary, table, consequence):
         command.add_argument("formula", help="Formula or conclusion")
         command.add_argument("--max-atoms", type=int, default=DEFAULT_MAX_ATOMS)
-    consequence.add_argument("--premise", action="append", default=[], help="Repeat for each premise")
+    consequence.add_argument(
+        "--premise", action="append", default=[], help="Repeat for each premise"
+    )
 
 
 def _run_semantics(args):
@@ -57,6 +69,39 @@ def _run_semantics(args):
         print(f"Countermodel: {_witness(result.countermodel)}")
 
 
+def _normal_commands(commands):
+    compare = commands.add_parser("equivalent", help="Check logical equivalence")
+    compare.add_argument("formula")
+    compare.add_argument("other")
+    compare.add_argument("--max-atoms", type=int, default=DEFAULT_MAX_ATOMS)
+    normal = commands.add_parser("normalize", help="Convert to an equivalent normal form")
+    normal.add_argument("--form", choices=[form.value for form in NormalForm], required=True)
+    simple = commands.add_parser("simplify", help="Apply local Boolean identities")
+    eliminate = commands.add_parser("eliminate", help="Remove implication and biconditional")
+    for command in (normal, simple, eliminate):
+        command.add_argument("formula")
+        command.add_argument("--max-nodes", type=int, default=DEFAULT_MAX_NODES)
+        command.add_argument("--ascii", action="store_true")
+
+
+def _run_normal(args):
+    formula = parse(args.formula)
+    if args.command == "equivalent":
+        result = equivalent(formula, parse(args.other), max_atoms=args.max_atoms)
+        print(f"Equivalent: {result.equivalent}")
+        print(f"Valuations examined: {result.examined}")
+        print(f"Countermodel: {_witness(result.countermodel)}")
+        return
+    if args.command == "normalize":
+        result = normalize(formula, args.form, max_nodes=args.max_nodes)
+        if not is_normal_form(result, args.form):
+            raise TransformationError("Internal normal-form shape check failed")
+    elif args.command == "simplify":
+        result = simplify(formula, max_nodes=args.max_nodes)
+    else:
+        result = eliminate_implications(formula, max_nodes=args.max_nodes)
+    print(format_formula(result, ascii=args.ascii))
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="logos", description="Neuro-symbolic theorem prover")
     parser.add_argument("--version", action="version", version=f"LOGOS {__version__}")
@@ -70,9 +115,10 @@ def main(argv=None):
     syntax.add_argument("--ascii", action="store_true", help="Use ASCII logical operators")
     syntax.add_argument("--atoms", action="store_true", help="List distinct atoms")
     _semantic_commands(commands)
+    _normal_commands(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Classical Semantics")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Equivalence / Normal Forms")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
@@ -94,6 +140,11 @@ def main(argv=None):
         try:
             _run_semantics(args)
         except (TokenizeError, ParseError, SemanticError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
+    elif args.command in {"equivalent", "normalize", "simplify", "eliminate"}:
+        try:
+            _run_normal(args)
+        except (TokenizeError, ParseError, SemanticError, TransformationError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
     else:
         parser.print_help()
