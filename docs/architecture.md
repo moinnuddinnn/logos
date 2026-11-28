@@ -1,5 +1,13 @@
 # Architecture
 
-Source text -> tokenizer -> parser -> syntax tree -> symbolic proof search -> independent proof checker.
+Source text -> tokenizer -> parser -> immutable syntax tree.
 
-A later neural model ranks candidate inference actions. It cannot certify proofs. A future Lean adapter will offer independent formal checking. The current implementation produces tokens and immutable syntax trees; parsing checks syntax, not truth or provability. Offsets are zero-based Python string indices. No neural packages are required for this block.
+The syntax tree now feeds the classical semantics engine: a postfix compiler,
+Boolean stack evaluator, streamed valuation generator, formula classifier and
+entailment checker. This engine provides exhaustive bounded semantic decisions
+and countermodels, not derivations in a formal proof calculus.
+
+Future path: syntax tree -> symbolic proof search -> independent proof checker.
+A later neural model ranks candidate inference actions; it cannot certify proofs.
+A future Lean adapter will offer external formal checking. No neural packages are
+required for this block. See [semantics](semantics.md).

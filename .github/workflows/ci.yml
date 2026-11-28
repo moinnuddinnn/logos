@@ -23,3 +23,6 @@ jobs:
       - run: python -m pytest --cov=logos --cov-report=term-missing
       - run: logos tokenize 'P -> Q'
       - run: logos parse 'P -> Q -> R' --tree --atoms
+      - run: logos evaluate '((P -> Q) & P) -> Q'
+      - run: logos truth-table 'P -> Q'
+      - run: logos entails 'Q' --premise 'P' --premise 'P -> Q'
