@@ -26,3 +26,7 @@ jobs:
       - run: logos evaluate '((P -> Q) & P) -> Q'
       - run: logos truth-table 'P -> Q'
       - run: logos entails 'Q' --premise 'P' --premise 'P -> Q'
+      - run: logos equivalent 'P -> Q' '!P | Q'
+      - run: logos normalize 'P | (Q & R)' --form cnf
+      - run: logos normalize 'P & (Q | R)' --form dnf
+      - run: logos simplify 'P | !P'
