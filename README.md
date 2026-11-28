@@ -20,13 +20,16 @@ logos simplify 'P | !P'
 logos rules
 logos deduce examples/proofs/cases.json --certificate /tmp/logos-cases.json
 logos verify /tmp/logos-cases.json --goal R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
+logos prove '(P & Q) -> (Q & P)'
+logos prove 'P | !P' --certificate /tmp/logos-lem.json
+logos verify /tmp/logos-lem.json --goal 'P | !P' --theorem
 python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
 ## Current milestone
 
-Block 6: independent verification of explicit classical natural deduction certificates, with dependency tracking, strict JSON interchange and SHA-256 fingerprints. See [verification](docs/verification.md), [natural deduction](docs/deduction.md), [normal forms](docs/normal-forms.md), [parser grammar](docs/parser.md) and [semantics](docs/semantics.md). Automated proof search and neural training are not yet implemented.
+Block 7: bounded automated symbolic proof search with forward and backward chaining, case splitting, classical reductio, iterative deepening, countermodels and independent proof verification. See [proof search](docs/search.md). See [verification](docs/verification.md), [natural deduction](docs/deduction.md), [normal forms](docs/normal-forms.md), [parser grammar](docs/parser.md) and [semantics](docs/semantics.md). Neural training is not yet implemented; the symbolic search is heuristic and may return UNKNOWN.
 
 ## Roadmap
 

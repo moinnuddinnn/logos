@@ -20,7 +20,10 @@ the deduction builder or semantics engine. It reconstructs scopes and dependenci
 checks all rule instances, and supports versioned JSON certificates. See
 [verification](verification.md).
 
-Future path: syntax tree -> symbolic proof search -> independent proof checker.
+The symbolic search engine now constructs immutable proof plans using bounded
+forward and backward chaining, iterative deepening, case splitting and reductio.
+It replays plans into scoped proofs, then independently verifies them.
+See [automated search](search.md).
 A later neural model ranks candidate inference actions; it cannot certify proofs.
 A future Lean adapter will offer external formal checking. No neural packages are
 required for this block. See [semantics](semantics.md).
