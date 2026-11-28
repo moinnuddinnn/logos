@@ -113,3 +113,14 @@ lemmas lexically or with a small relevance MLP, and checks restricted closed Nat
 goals through `lake env lean`. Axiom auditing rejects unexpected dependencies.
 This does not change the internal proof kernels, proof certificates or trained
 propositional policies. See [Mathlib integration](mathlib.md).
+
+## Block 20: Scientific benchmarking and optimization
+
+The `benchmark` package generates semantically labelled compositional problems
+without requiring a solver to succeed, rejects duplicate structural groups and
+optionally excludes groups from an audited dataset. The runner compares fixed
+policies under matched symbolic work budgets, checks returned proofs and
+countermodels, rotates mode order, and records per-family and per-seed results.
+The bounded exact-state LRU cache memoizes deterministic policy scores, never proof
+validity. Cached and uncached runs must agree on proof fingerprints, outcome,
+countermodel and work. See [benchmark methodology](benchmark.md).
