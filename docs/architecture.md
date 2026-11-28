@@ -97,3 +97,11 @@ proof trees using oriented equations and explicit induction instances. A theory
 membership checker admits only the selected recursion/PA axioms and syntactically
 valid induction instances, and the existing FOL kernel checks every proof node.
 The existing propositional and neural paths are unchanged. See [arithmetic](arithmetic.md).
+
+## Block 18: External Lean verification
+
+Verified propositional line certificates and first-order proof trees can be translated
+into explicit Lean 4 declarations. Arithmetic proofs additionally discharge theory
+axioms and induction instances over `Nat`. The bridge checks the original certificate
+before translation and can invoke a pinned Lean toolchain for an independent external
+check. See [Lean bridge](lean.md) for the semantic boundary and commands.

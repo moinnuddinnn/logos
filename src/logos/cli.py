@@ -7,6 +7,7 @@ from itertools import chain
 from logos import __version__
 from logos.arithmetic import cli as pa_cli
 from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
+from logos.lean import cli as lean_cli
 from logos.logic import fol_cli, fol_proof_cli
 from logos.logic.ast import atoms, format_formula, format_tree
 from logos.logic.normal_forms import (
@@ -193,12 +194,13 @@ def main(argv=None):
     fol_cli.register(commands)
     fol_proof_cli.register(commands)
     pa_cli.register(commands)
+    lean_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Peano Arithmetic")
-    elif args.command in pa_cli.COMMANDS:
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Lean 4 Integration")
+    elif args.command in pa_cli.COMMANDS | lean_cli.COMMANDS:
         try:
-            return pa_cli.run(args)
+            return pa_cli.run(args) if args.command in pa_cli.COMMANDS else lean_cli.run(args)
         except (ValueError, OSError, RecursionError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
     elif args.command in fol_cli.COMMANDS | fol_proof_cli.COMMANDS:
