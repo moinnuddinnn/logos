@@ -71,3 +71,9 @@ logos search-benchmark datasets/generated/v1 --model runs/ann-v1/model.npz --cou
 An optional ANN changes the ordering of candidate actions, not the proof calculus or
 verification criteria. See [search guidance](docs/guided_search.md) for the experimental
 limitations and the trace format.
+
+### Block 13: Monte Carlo theorem search
+
+Use `logos mcts-prove 'P | !P' --strategy uct` for unguided MCTS or supply
+`--model runs/ann-v1/model.npz` for neural PUCT. See [MCTS documentation](docs/mcts.md)
+for budgets, root diagnostics, benchmark results and limitations.

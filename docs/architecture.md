@@ -57,3 +57,11 @@ may prioritize these actions; the same search executes their subgoals and recons
 natural deduction plans. A separate kernel checks all accepted plans. The existing
 local-rule ANN provides an experimental prior, without pruning or applicability masking.
 Bounded diagnostic traces record the available choices, order and local outcomes.
+
+## Monte Carlo proof search (Block 13)
+
+The alternative `mcts-prove` backend replays partial decision histories through
+existing natural deduction candidate generation and forward saturation. UCT or
+PUCT selects a tree edge, then a stochastic rollout explores remaining obligations.
+Only independently verified complete derivations receive reward one. Existing DFS
+search is preserved as a baseline. See [MCTS](mcts.md) for details.
