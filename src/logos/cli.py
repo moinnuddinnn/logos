@@ -46,6 +46,7 @@ from logos.search.prover import (
     Status,
     prove,
 )
+from logos.training import ann_cli
 from logos.verification.certificate import fingerprint, load_certificate, save_certificate
 from logos.verification.kernel import VerificationError, verify
 
@@ -179,9 +180,17 @@ def main(argv=None):
         command.add_argument("--order", choices=["prefix", "postfix"], default="prefix")
         command.add_argument("--max-tokens", type=int, default=DEFAULT_MAX_TOKENS)
     commands.add_parser("rules", help="List natural deduction rules")
+    ann_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Mathematical Expression Encoding")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: NumPy Neural Network")
+    elif args.command in {"ann-check", "ann-train", "ann-evaluate"}:
+        try:
+            ann_cli.run(args)
+        except ImportError:
+            parser.exit(2, "logos: install NumPy support with pip install -e '.[ann]'\n")
+        except (ValueError, OSError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
