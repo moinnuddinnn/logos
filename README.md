@@ -118,3 +118,10 @@ logos pa-verify /tmp/pa.json --goal 'forall x. forall y. add(x,y)=add(y,x)'
 
 Proof-producing arithmetic rewriting, induction and theory-relative certificate
 checking are documented in [docs/arithmetic.md](docs/arithmetic.md).
+
+### Lean 4 verification (Block 18)
+
+Export checked derivations with `logos lean-export CERT.json --kind prop --output Proof.lean`
+(or `--kind fol`, `pa`, `recursive`). Use `logos lean-verify CERT.json --kind prop` to
+translate and run Lean. The Python-only installation does not require Lean; external
+checks use the pinned toolchain in `lean-toolchain`. See [the Lean bridge guide](docs/lean.md).
