@@ -77,3 +77,9 @@ limitations and the trace format.
 Use `logos mcts-prove 'P | !P' --strategy uct` for unguided MCTS or supply
 `--model runs/ann-v1/model.npz` for neural PUCT. See [MCTS documentation](docs/mcts.md)
 for budgets, root diagnostics, benchmark results and limitations.
+
+## Reinforcement learning
+
+Block 14 adds a verified episodic proof environment and NumPy actor/value
+networks, trained from proof outcomes. See [reinforcement learning](docs/rl.md)
+for commands, experimental results and limitations. Install `.[dev,ann]`.
