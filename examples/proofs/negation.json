@@ -1,0 +1,11 @@
+{
+  "premises": ["P -> Q", "!Q"],
+  "goal": "!P",
+  "steps": [
+    {"assume": "P"},
+    {"rule": "imp_elim", "refs": [1, 3]},
+    {"rule": "not_elim", "refs": [4, 2]},
+    {"close": true},
+    {"rule": "not_intro", "blocks": [3]}
+  ]
+}

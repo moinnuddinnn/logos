@@ -1,0 +1,5 @@
+{
+  "premises": ["P -> Q", "P"],
+  "goal": "Q",
+  "steps": [{"rule": "imp_elim", "refs": [1, 2]}]
+}

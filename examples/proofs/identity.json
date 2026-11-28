@@ -1,0 +1,9 @@
+{
+  "premises": [],
+  "goal": "P -> P",
+  "steps": [
+    {"assume": "P"},
+    {"close": true},
+    {"rule": "imp_intro", "blocks": [1]}
+  ]
+}
