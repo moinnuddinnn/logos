@@ -60,3 +60,7 @@ jobs:
       - run: logos rl-prove 'P -> P' --model /tmp/logos-rl/model.npz --certificate /tmp/logos-rl-proof.json
       - run: logos verify /tmp/logos-rl-proof.json --goal 'P -> P' --theorem
       - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos rl-benchmark /tmp/logos-dataset --model /tmp/logos-rl/model.npz --count 2 --simulations 4
+      - run: logos fol-parse 'forall x. (P(x) -> Q(x))' --tree --symbols
+      - run: logos fol-alpha 'forall x. P(x)' 'forall y. P(y)'
+      - run: logos fol-substitute 'forall y. R(?x,y)' --var x --term '?y' --ascii
+      - run: logos fol-instantiate 'forall x. P(f(x))' --term a
