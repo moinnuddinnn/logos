@@ -93,5 +93,17 @@ logos fol-substitute 'forall y. R(?x,y)' --var x --term '?y'
 ```
 
 See [first-order logic](docs/first_order.md) for the grammar, binding conventions,
-alpha equivalence, capture-avoiding substitution and current limits. Quantified
-proof search is not yet implemented; the existing neural prover is propositional.
+alpha equivalence, capture-avoiding substitution and syntax conventions. The
+existing neural prover is propositional; Block 16 adds separate quantified search.
+
+## Block 16: Quantified proof search and unification
+
+```sh
+logos fol-unify 'f(?x,a)' 'f(b,?y)'
+logos fol-prove 'Q(a)' --premise 'forall x. P(x) -> Q(x)' --premise 'P(a)'
+logos fol-prove 'forall x. x=x' --certificate /tmp/fol-proof.json
+logos fol-verify /tmp/fol-proof.json --goal 'forall x. x=x' --theorem
+```
+
+See [quantified proof search](docs/fol_proof.md) for the independent first-order
+kernel, equality, eigenparameter restrictions, unification, and bounded search.

@@ -64,3 +64,7 @@ jobs:
       - run: logos fol-alpha 'forall x. P(x)' 'forall y. P(y)'
       - run: logos fol-substitute 'forall y. R(?x,y)' --var x --term '?y' --ascii
       - run: logos fol-instantiate 'forall x. P(f(x))' --term a
+      - run: logos fol-unify 'f(?x,a)' 'f(b,?y)'
+      - run: logos fol-prove 'Q(a)' --premise 'forall x. P(x) -> Q(x)' --premise 'P(a)'
+      - run: logos fol-prove 'forall x. x=x' --certificate /tmp/logos-fol.json
+      - run: logos fol-verify /tmp/logos-fol.json --goal 'forall y. y=y' --theorem

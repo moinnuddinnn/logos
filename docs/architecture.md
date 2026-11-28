@@ -80,3 +80,12 @@ layer for terms, predicates, equality and quantifiers. Free-variable analysis,
 alpha equivalence and capture-avoiding substitution operate on immutable trees.
 The `fol-*` CLI family uses this layer without changing the propositional proof
 kernel or checkpoint formats. See [first-order syntax](first_order.md).
+
+## Block 16: First-order proof search
+
+A separate classical first-order proof-tree calculus uses lexical assumption
+contexts and fresh constant eigenparameters. The checker does not call proof
+search. Search combines forward saturation, goal-directed introductions,
+case splits, reductio, a finite term pool and unification for direct atomic
+instances. The first-order certificates have a distinct JSON schema and cannot
+be mistaken for propositional certificates. See [quantified proofs](fol_proof.md).

@@ -6,7 +6,7 @@ from itertools import chain
 
 from logos import __version__
 from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
-from logos.logic import fol_cli
+from logos.logic import fol_cli, fol_proof_cli
 from logos.logic.ast import atoms, format_formula, format_tree
 from logos.logic.normal_forms import (
     DEFAULT_MAX_NODES,
@@ -190,13 +190,15 @@ def main(argv=None):
     mcts_cli.register(commands)
     rl_cli.register(commands)
     fol_cli.register(commands)
+    fol_proof_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: First-Order Logic")
-    elif args.command in fol_cli.COMMANDS:
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Quantified Proof Search")
+    elif args.command in fol_cli.COMMANDS | fol_proof_cli.COMMANDS:
         try:
-            return fol_cli.run(args)
-        except (ValueError, RecursionError) as exc:
+            return (fol_cli.run(args) if args.command in fol_cli.COMMANDS
+                    else fol_proof_cli.run(args))
+        except (ValueError, OSError, RecursionError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
     elif args.command in mcts_cli.COMMANDS | rl_cli.COMMANDS:
         try:
