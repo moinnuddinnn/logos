@@ -9,14 +9,15 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
 logos info
+logos parse 'P -> Q -> R' --tree --atoms
 logos tokenize '(P -> Q) & (Q -> R) -> (P -> R)'
-python -m pytest
+python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
 ## Current milestone
 
-Block 1: modular Python package, CLI, propositional tokenizer, test suite, CI. No theorem proving or neural training is implemented yet. The tokenizer accepts ASCII and Unicode notation. Token offsets are zero-based Unicode code-point offsets, not byte offsets. Invalid characters are rejected with their position.
+Block 2: immutable propositional syntax trees and recursive descent parser, in addition to the tokenizer and CLI. No theorem proving or neural training is implemented yet. ASCII and Unicode operators are supported. See [parser grammar](docs/parser.md).
 
 ## Roadmap
 
