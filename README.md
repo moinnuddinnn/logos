@@ -23,13 +23,19 @@ logos verify /tmp/logos-cases.json --goal R --premise 'P | Q' --premise 'P -> R'
 logos prove '(P & Q) -> (Q & P)'
 logos prove 'P | !P' --certificate /tmp/logos-lem.json
 logos verify /tmp/logos-lem.json --goal 'P | !P' --theorem
+logos dataset-generate --count 100 --seed 42 --output datasets/generated/demo
+logos dataset-check datasets/generated/demo
 python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
 ## Current milestone
 
-Block 7: bounded automated symbolic proof search with forward and backward chaining, case splitting, classical reductio, iterative deepening, countermodels and independent proof verification. See [proof search](docs/search.md). See [verification](docs/verification.md), [natural deduction](docs/deduction.md), [normal forms](docs/normal-forms.md), [parser grammar](docs/parser.md) and [semantics](docs/semantics.md). Neural training is not yet implemented; the symbolic search is heuristic and may return UNKNOWN.
+Block 8: reproducible synthetic propositional datasets with verified proof certificates,
+local inference-rule labels, scope-aware contexts, structural group splitting and dataset audit.
+See [dataset generation](docs/datasets.md) and [proof search](docs/search.md).
+Neural training is not yet implemented; symbolic search remains heuristic and may return UNKNOWN.
+
 
 ## Roadmap
 

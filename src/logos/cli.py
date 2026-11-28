@@ -4,6 +4,7 @@ import argparse
 from itertools import chain
 
 from logos import __version__
+from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
 from logos.logic.ast import atoms, format_formula, format_tree
 from logos.logic.normal_forms import (
     DEFAULT_MAX_NODES,
@@ -147,10 +148,20 @@ def main(argv=None):
     automatic.add_argument("--max-atoms", type=int, default=DEFAULT_MAX_ATOMS)
     automatic.add_argument("--ascii", action="store_true")
     automatic.add_argument("--certificate", help="Export only a verified proof")
+    data = commands.add_parser("dataset-generate", help="Generate verified proof data")
+    data.add_argument("--output", required=True)
+    data.add_argument("--count", type=int, default=100)
+    data.add_argument("--seed", type=int, default=42)
+    data.add_argument("--formula-depth", type=int, default=2)
+    data.add_argument("--atom-count", type=int, default=5)
+    data.add_argument("--max-states", type=int, default=10000)
+    data.add_argument("--max-attempts", type=int)
+    audit = commands.add_parser("dataset-check", help="Audit dataset and all proof certificates")
+    audit.add_argument("path")
     commands.add_parser("rules", help="List natural deduction rules")
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Automated Symbolic Proof Search")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Verified Theorem Dataset Generation")
     elif args.command == "tokenize":
         try:
             tokens = tokenize(args.formula)
@@ -177,6 +188,25 @@ def main(argv=None):
         try:
             _run_normal(args)
         except (TokenizeError, ParseError, SemanticError, TransformationError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
+    elif args.command in {"dataset-generate", "dataset-check"}:
+        try:
+            if args.command == "dataset-generate":
+                config = {name: getattr(args, name) for name in (
+                    "count", "seed", "formula_depth", "atom_count", "max_states", "max_attempts"
+                )}
+                records, outcomes = generate(**config)
+                manifest = write_dataset(args.output, records, config, outcomes)
+                stats = manifest["statistics"]
+                print(f"Dataset saved: {args.output}")
+                print(f"Attempts: {outcomes['attempts']}")
+            else:
+                stats = audit_dataset(args.path)
+                print("Dataset verified: True")
+            print(f"Problems: {stats['problems']}; examples: {stats['examples']}")
+            for split, counts in stats["splits"].items():
+                print(f"{split}: {counts['problems']} problems, {counts['examples']} examples")
+        except (DatasetError, OSError, VerificationError) as exc:
             parser.exit(2, f"logos: error: {exc}\n")
     elif args.command == "rules":
         for rule in Rule:

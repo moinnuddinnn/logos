@@ -40,3 +40,5 @@ jobs:
       - run: logos prove 'P | !P' --certificate /tmp/logos-lem.json
       - run: logos verify /tmp/logos-lem.json --goal 'P | !P' --theorem
       - run: logos prove R --premise 'P | Q' --premise 'P -> R' --premise 'Q -> R'
+      - run: logos dataset-generate --count 30 --seed 42 --output /tmp/logos-dataset
+      - run: logos dataset-check /tmp/logos-dataset
