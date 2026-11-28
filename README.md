@@ -125,3 +125,11 @@ Export checked derivations with `logos lean-export CERT.json --kind prop --outpu
 (or `--kind fol`, `pa`, `recursive`). Use `logos lean-verify CERT.json --kind prop` to
 translate and run Lean. The Python-only installation does not require Lean; external
 checks use the pinned toolchain in `lean-toolchain`. See [the Lean bridge guide](docs/lean.md).
+
+### Block 19: Mathlib integration
+
+The library backend retrieves formal theorem metadata, supports lexical premise
+selection and optional neural reranking, and attempts Lean-checked single-lemma
+proofs of closed Nat formulas. See [Mathlib integration](docs/mathlib.md) for setup,
+commands, examples, trust boundaries and evaluation. Run `lake update` and
+`lake exe cache get` with the pinned Lean toolchain before external tests.

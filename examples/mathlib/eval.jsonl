@@ -1,0 +1,4 @@
+{"query":"natural number multiplication commutativity", "relevant":["Nat.mul_comm"]}
+{"query":"natural number addition associativity", "relevant":["Nat.add_assoc"]}
+{"query":"prime number 3", "relevant":["Nat.prime_three"]}
+{"query":"less than or equal reflexivity", "relevant":["Nat.le_refl"]}

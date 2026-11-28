@@ -1,0 +1,12 @@
+{"name":"Nat.add_comm","statement":"∀ a b : Nat, a + b = b + a"}
+{"name":"Nat.add_assoc","statement":"∀ a b c : Nat, a + b + c = a + (b + c)"}
+{"name":"Nat.add_zero","statement":"∀ a : Nat, a + 0 = a"}
+{"name":"Nat.zero_add","statement":"∀ a : Nat, 0 + a = a"}
+{"name":"Nat.mul_comm","statement":"∀ a b : Nat, a * b = b * a"}
+{"name":"Nat.mul_assoc","statement":"∀ a b c : Nat, a * b * c = a * (b * c)"}
+{"name":"Nat.mul_zero","statement":"∀ a : Nat, a * 0 = 0"}
+{"name":"Nat.gcd_comm","statement":"∀ a b : Nat, Nat.gcd a b = Nat.gcd b a"}
+{"name":"Nat.prime_two","statement":"Nat.Prime 2"}
+{"name":"Nat.prime_three","statement":"Nat.Prime 3"}
+{"name":"Nat.le_refl","statement":"∀ a : Nat, a ≤ a"}
+{"name":"Nat.dvd_refl","statement":"∀ a : Nat, a ∣ a"}
