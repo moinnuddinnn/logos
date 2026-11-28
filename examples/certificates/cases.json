@@ -1,0 +1,104 @@
+{
+  "goal": "R",
+  "lines": [
+    {
+      "blocks": [],
+      "formula": "(P | Q)",
+      "number": 1,
+      "refs": [],
+      "rule": "premise",
+      "scope": []
+    },
+    {
+      "blocks": [],
+      "formula": "(P -> R)",
+      "number": 2,
+      "refs": [],
+      "rule": "premise",
+      "scope": []
+    },
+    {
+      "blocks": [],
+      "formula": "(Q -> R)",
+      "number": 3,
+      "refs": [],
+      "rule": "premise",
+      "scope": []
+    },
+    {
+      "blocks": [],
+      "formula": "P",
+      "number": 4,
+      "refs": [],
+      "rule": "assume",
+      "scope": [
+        4
+      ]
+    },
+    {
+      "blocks": [],
+      "formula": "R",
+      "number": 5,
+      "refs": [
+        2,
+        4
+      ],
+      "rule": "imp_elim",
+      "scope": [
+        4
+      ]
+    },
+    {
+      "blocks": [],
+      "formula": "Q",
+      "number": 6,
+      "refs": [],
+      "rule": "assume",
+      "scope": [
+        6
+      ]
+    },
+    {
+      "blocks": [],
+      "formula": "R",
+      "number": 7,
+      "refs": [
+        3,
+        6
+      ],
+      "rule": "imp_elim",
+      "scope": [
+        6
+      ]
+    },
+    {
+      "blocks": [
+        4,
+        6
+      ],
+      "formula": "R",
+      "number": 8,
+      "refs": [
+        1
+      ],
+      "rule": "or_elim",
+      "scope": []
+    }
+  ],
+  "premises": [
+    "(P | Q)",
+    "(P -> R)",
+    "(Q -> R)"
+  ],
+  "schema": "logos-proof-v1",
+  "subproofs": [
+    {
+      "assumption": 4,
+      "conclusion": 5
+    },
+    {
+      "assumption": 6,
+      "conclusion": 7
+    }
+  ]
+}
