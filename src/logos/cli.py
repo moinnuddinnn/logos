@@ -46,7 +46,7 @@ from logos.search.prover import (
     Status,
     prove,
 )
-from logos.training import ann_cli, prediction_cli, search_cli
+from logos.training import ann_cli, mcts_cli, prediction_cli, search_cli
 from logos.verification.certificate import fingerprint, load_certificate, save_certificate
 from logos.verification.kernel import VerificationError, verify
 
@@ -186,9 +186,17 @@ def main(argv=None):
     ann_cli.register(commands)
     prediction_cli.register(commands)
     search_cli.register(commands)
+    mcts_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Neural-Guided Proof Search")
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Monte Carlo Proof Search")
+    elif args.command in mcts_cli.COMMANDS:
+        try:
+            return mcts_cli.run(args)
+        except ImportError:
+            parser.exit(2, "logos: install NumPy support with pip install -e '.[ann]'\n")
+        except (ValueError, OSError, RecursionError) as exc:
+            parser.exit(2, f"logos: error: {exc}\n")
     elif args.command == "search-benchmark":
         try:
             search_cli.run(args)
