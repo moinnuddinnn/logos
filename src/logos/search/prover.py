@@ -6,10 +6,12 @@ Search builds immutable plans; only a checked certificate is returned as a proof
 from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
+from math import isfinite
 
 from logos.logic.ast import Binary, BinaryOp, Constant, Formula, Not, atoms, children, walk
 from logos.logic.semantics import entails
 from logos.proof.deduction import Deduction, Proof, Rule
+from logos.search.actions import Action, Scorer, SearchState, Trace
 from logos.verification.kernel import MAX_LINES, VerificationError, validate_formula, verify
 
 DEFAULT_MAX_DEPTH = 12
@@ -54,8 +56,11 @@ class _Plan:
 
 
 class _Search:
-    def __init__(self, budget: int):
+    def __init__(self, budget: int, scorer=None, trace=None):
         self.budget = budget
+        self.scorer = scorer
+        self.trace = trace
+        self.scope_depth = 0
         self.states = 0
         self.active: set[tuple[frozenset[Formula], Formula]] = set()
 
@@ -116,69 +121,89 @@ class _Search:
     def under(self, assumption, goal, known, depth):
         extended = known.copy()
         extended[assumption] = _Plan(assumption)
-        return self.solve(goal, extended, depth)
+        self.scope_depth += 1
+        try:
+            return self.solve(goal, extended, depth)
+        finally:
+            self.scope_depth -= 1
 
-    def branch(self, goal, known, depth):
-        # Introduction rules first: decompose the goal into smaller subgoals.
+    def candidates(self, goal, known):
         if isinstance(goal, Binary):
             a, b = goal.left, goal.right
             if goal.op == BinaryOp.IMPLIES:
-                result = self.under(a, b, known, depth)
-                if result is not None:
-                    return _Plan(goal, Rule.IMP_INTRO, blocks=((a, result),))
+                yield Action(Rule.IMP_INTRO, (b,), assumptions=(a,))
             elif goal.op == BinaryOp.AND:
-                left = self.solve(a, known, depth)
-                if left is not None:
-                    right = self.solve(b, known, depth)
-                    if right is not None:
-                        return _Plan(goal, Rule.AND_INTRO, (left, right))
+                yield Action(Rule.AND_INTRO, (a, b))
             elif goal.op == BinaryOp.OR:
-                for side, rule in ((a, Rule.OR_LEFT), (b, Rule.OR_RIGHT)):
-                    result = self.solve(side, known, depth)
-                    if result is not None:
-                        return _Plan(goal, rule, (result,))
+                yield Action(Rule.OR_LEFT, (a,))
+                yield Action(Rule.OR_RIGHT, (b,))
             elif goal.op == BinaryOp.IFF:
-                left = self.solve(Binary(BinaryOp.IMPLIES, a, b), known, depth)
-                if left is not None:
-                    right = self.solve(Binary(BinaryOp.IMPLIES, b, a), known, depth)
-                    if right is not None:
-                        return _Plan(goal, Rule.IFF_INTRO, (left, right))
+                yield Action(Rule.IFF_INTRO, (Binary(BinaryOp.IMPLIES, a, b),
+                                             Binary(BinaryOp.IMPLIES, b, a)))
         elif isinstance(goal, Not):
-            result = self.under(goal.operand, _FALSE, known, depth)
-            if result is not None:
-                return _Plan(goal, Rule.NOT_INTRO, blocks=((goal.operand, result),))
-
-        # Backward chaining through known implications and negations.
-        for f, p in known.items():
+            yield Action(Rule.NOT_INTRO, (_FALSE,), assumptions=(goal.operand,))
+        for f in known:
             self.tick()
             if isinstance(f, Binary) and f.op == BinaryOp.IMPLIES and f.right == goal:
-                result = self.solve(f.left, known, depth)
-                if result is not None:
-                    return _Plan(goal, Rule.IMP_ELIM, (p, result))
+                yield Action(Rule.IMP_ELIM, (f.left,), source=f)
             if goal == _FALSE and isinstance(f, Not):
-                result = self.solve(f.operand, known, depth)
-                if result is not None:
-                    return _Plan(goal, Rule.NOT_ELIM, (result, p))
-
-        # Case splitting on an available disjunction.
-        for f, p in known.items():
+                yield Action(Rule.NOT_ELIM, (f.operand,), source=f)
+        for f in known:
             self.tick()
-            if isinstance(f, Binary) and f.op == BinaryOp.OR:
-                if f.left in known or f.right in known:
-                    continue  # Already have one case; no need to split.
-                left = self.under(f.left, goal, known, depth)
-                if left is not None:
-                    right = self.under(f.right, goal, known, depth)
-                    if right is not None:
-                        return _Plan(goal, Rule.OR_ELIM, (p,), ((f.left, left), (f.right, right)))
-
-        # Classical reductio: assume not(goal), derive false, discharge, use DNE.
+            if (isinstance(f, Binary) and f.op == BinaryOp.OR
+                    and f.left not in known and f.right not in known):
+                yield Action(Rule.OR_ELIM, (goal, goal), source=f,
+                             assumptions=(f.left, f.right))
         if goal != _FALSE and not isinstance(goal, Not) and Not(goal) not in known:
-            negated = Not(goal)
-            result = self.under(negated, _FALSE, known, depth)
-            if result is not None:
-                double = _Plan(Not(negated), Rule.NOT_INTRO, blocks=((negated, result),))
+            yield Action(Rule.DNE, (_FALSE,), assumptions=(Not(goal),))
+
+    def apply(self, action, goal, known, depth):
+        rule = action.rule
+        if action.assumptions:
+            blocks = []
+            for assumption, subgoal in zip(action.assumptions, action.goals):
+                result = self.under(assumption, subgoal, known, depth)
+                if result is None:
+                    return None
+                blocks.append((assumption, result))
+            if rule == Rule.DNE:
+                double = _Plan(Not(Not(goal)), Rule.NOT_INTRO, blocks=tuple(blocks))
                 return _Plan(goal, Rule.DNE, (double,))
+            refs = (known[action.source],) if action.source is not None else ()
+            return _Plan(goal, rule, refs, tuple(blocks))
+        refs = []
+        for subgoal in action.goals:
+            result = self.solve(subgoal, known, depth)
+            if result is None:
+                return None
+            refs.append(result)
+        if rule == Rule.IMP_ELIM:
+            refs.insert(0, known[action.source])
+        elif rule == Rule.NOT_ELIM:
+            refs.append(known[action.source])
+        return _Plan(goal, rule, tuple(refs))
+
+    def branch(self, goal, known, depth):
+        actions = tuple(self.candidates(goal, known))
+        state = SearchState(goal, tuple(known), self.scope_depth, depth)
+        scores = None
+        if self.scorer is not None and len(actions) > 1:
+            scores = tuple(self.scorer(state, actions))
+            if len(scores) != len(actions) or not all(isfinite(s) for s in scores):
+                raise SearchError("Invalid search action scores")
+        order = list(range(len(actions)))
+        if scores is not None:
+            order.sort(key=lambda i: -scores[i])
+        row = self.trace.start(state, actions, order, scores) if self.trace is not None else None
+        for i in order:
+            self.tick()
+            if row is not None:
+                row["outcomes"][i] = "interrupted"
+            result = self.apply(actions[i], goal, known, depth)
+            if row is not None:
+                row["outcomes"][i] = "success" if result is not None else "failed"
+            if result is not None:
+                return result
         return None
 
 
@@ -232,7 +257,8 @@ def _bounded(name, value, low, high):
 def prove(
     goal: Formula, premises: Iterable[Formula] = (), *, max_depth: int = DEFAULT_MAX_DEPTH,
     max_states: int = DEFAULT_MAX_STATES, max_lines: int = DEFAULT_MAX_LINES,
-    max_atoms: int = DEFAULT_MAX_ATOMS,
+    max_atoms: int = DEFAULT_MAX_ATOMS, scorer: Scorer | None = None,
+    trace: Trace | None = None,
 ) -> SearchResult:
     """Return a checked proof, a real countermodel, or an inconclusive search result.
 
@@ -259,7 +285,7 @@ def prove(
             raise SearchError("Search input exceeds 4096 formula nodes")
     except VerificationError as exc:
         raise SearchError(str(exc)) from exc
-    search = _Search(max_states)
+    search = _Search(max_states, scorer, trace)
     valuations = 0
     variables = {name for f in (*premises, goal) for name in atoms(f)}
     if len(variables) <= max_atoms:
