@@ -33,17 +33,12 @@ ruff check .
 
 ## Current milestone
 
-Block 11: local neural inference-rule ranking, exact immediate applicability filtering,
-per-rule metrics, calibration diagnostics and symbolic baselines.
-See [encoding](docs/encoding.md), [dataset generation](docs/datasets.md) and [proof search](docs/search.md).
-Neural training is optional (`pip install -e ".[dev,ann]"`). The classifier predicts local deduction
-rules; it does not yet guide search. Symbolic search remains heuristic and may return UNKNOWN.
-See [neural training](docs/ann.md) and [rule prediction](docs/prediction.md).
-
-```sh
-logos predict-rule Q --premise P --premise 'P -> Q' --model runs/ann-v1/model.npz
-logos ann-report datasets/generated/v1 --model runs/ann-v1/model.npz --split test
-```
+Block 20: fresh semantic benchmarks, paired multi-seed evaluation and exact-state
+inference caching. Propositional search supports symbolic DFS, supervised ANN,
+UCT, PUCT and learned actor guidance. First-order, arithmetic and Mathlib backends
+are separate. Search is bounded and may return UNKNOWN; proof acceptance remains
+independent of learned guidance. See [scientific benchmarking](docs/benchmark.md).
+Neural training is optional (`pip install -e ".[dev,ann]"`).
 
 
 ## Roadmap
@@ -133,3 +128,13 @@ selection and optional neural reranking, and attempts Lean-checked single-lemma
 proofs of closed Nat formulas. See [Mathlib integration](docs/mathlib.md) for setup,
 commands, examples, trust boundaries and evaluation. Run `lake update` and
 `lake exe cache get` with the pinned Lean toolchain before external tests.
+
+### Block 20: Scientific benchmarking
+
+```sh
+logos benchmark-generate --count 50 --seed 2026 --exclude-dataset datasets/generated/v1 --output runs/benchmarks/fresh.json
+logos benchmark-run runs/benchmarks/fresh.json --ann-model runs/ann-v1/model.npz --rl-model runs/rl-v1/model.npz --seeds 42 43 44 --simulations 64 --max-states 2000 --output runs/benchmarks/fresh-report.json
+```
+
+See [benchmark methodology](docs/benchmark.md) for paired results, cache
+ablation, allocation profiling and limitations.

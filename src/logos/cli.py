@@ -6,6 +6,7 @@ from itertools import chain
 
 from logos import __version__
 from logos.arithmetic import cli as pa_cli
+from logos.benchmark import cli as benchmark_cli
 from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
 from logos.lean import cli as lean_cli
 from logos.library import cli as library_cli
@@ -197,12 +198,14 @@ def main(argv=None):
     pa_cli.register(commands)
     lean_cli.register(commands)
     library_cli.register(commands)
+    benchmark_cli.register(commands)
     args = parser.parse_args(argv)
     if args.command == "info":
-        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Mathlib Integration")
-    elif args.command in library_cli.COMMANDS:
+        print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Scientific Benchmarking")
+    elif args.command in library_cli.COMMANDS | benchmark_cli.COMMANDS:
         try:
-            return library_cli.run(args)
+            return (benchmark_cli.run(args) if args.command in benchmark_cli.COMMANDS
+                    else library_cli.run(args))
         except ImportError:
             parser.exit(2, "logos: install NumPy support with pip install -e '.[ann]'\n")
         except (ValueError, OSError, RecursionError) as exc:
