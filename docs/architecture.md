@@ -49,3 +49,11 @@ independent immediate applicability filter ranks only directly available inferen
 when requested. The report evaluates both the neural model and a fixed-order symbolic
 baseline on audited proof states. This is not recursive search or proof verification.
 See [rule prediction](prediction.md).
+
+## Block 12: Guided proof search
+
+The search engine enumerates structural candidate actions at a branching goal. A scorer
+may prioritize these actions; the same search executes their subgoals and reconstructs
+natural deduction plans. A separate kernel checks all accepted plans. The existing
+local-rule ANN provides an experimental prior, without pruning or applicability masking.
+Bounded diagnostic traces record the available choices, order and local outcomes.
