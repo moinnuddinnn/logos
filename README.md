@@ -33,12 +33,17 @@ ruff check .
 
 ## Current milestone
 
-Block 10: NumPy multilayer perceptron, explicit backpropagation, SGD and Adam,
-validation-selected checkpoints and held-out rule classification metrics.
+Block 11: local neural inference-rule ranking, exact immediate applicability filtering,
+per-rule metrics, calibration diagnostics and symbolic baselines.
 See [encoding](docs/encoding.md), [dataset generation](docs/datasets.md) and [proof search](docs/search.md).
 Neural training is optional (`pip install -e ".[dev,ann]"`). The classifier predicts local deduction
 rules; it does not yet guide search. Symbolic search remains heuristic and may return UNKNOWN.
-See [neural training](docs/ann.md).
+See [neural training](docs/ann.md) and [rule prediction](docs/prediction.md).
+
+```sh
+logos predict-rule Q --premise P --premise 'P -> Q' --model runs/ann-v1/model.npz
+logos ann-report datasets/generated/v1 --model runs/ann-v1/model.npz --split test
+```
 
 
 ## Roadmap

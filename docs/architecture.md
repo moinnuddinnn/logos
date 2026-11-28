@@ -43,3 +43,9 @@ training statistics only. It predicts 17 local inference-rule classes with manua
 implemented backpropagation. Validation loss selects a checkpoint; held-out test
 metrics are computed separately. Neural outputs do not certify proofs or yet steer
 the symbolic search. See [ANN training](ann.md).
+
+The local rule predictor reuses saved MLP checkpoints and encoding statistics. An
+independent immediate applicability filter ranks only directly available inferences
+when requested. The report evaluates both the neural model and a fixed-order symbolic
+baseline on audited proof states. This is not recursive search or proof verification.
+See [rule prediction](prediction.md).

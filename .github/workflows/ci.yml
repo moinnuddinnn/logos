@@ -47,3 +47,5 @@ jobs:
       - run: logos ann-check
       - run: OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 logos ann-train /tmp/logos-encoded --output /tmp/logos-ann --hidden 16 --epochs 2
       - run: logos ann-evaluate /tmp/logos-encoded --model /tmp/logos-ann/model.npz
+      - run: logos predict-rule Q --premise P --premise 'P -> Q' --model /tmp/logos-ann/model.npz --applicable-only
+      - run: logos ann-report /tmp/logos-dataset --model /tmp/logos-ann/model.npz --split test
