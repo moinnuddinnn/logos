@@ -116,3 +116,44 @@ test('renders arithmetic using mathematical AST notation', async ({page}) => {
     '∀ x, ∀ y, x + y = y + x'
   );
 });
+
+
+test('completes a mathematical quantifier snippet', async ({page}) => {
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button', {
+    name:/Quantified commutativity/
+  }).click();
+
+  await page.locator('.monaco-editor .view-lines').click();
+
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('for');
+  await page.keyboard.press('Control+Space');
+
+  const completion=page.locator(
+    '.suggest-widget.visible .monaco-list-row'
+  ).filter({
+    hasText:'forall'
+  });
+
+  await expect(completion).toBeVisible();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+
+  await expect(
+    page.getByTestId('math-preview')
+  ).toHaveAttribute(
+    'aria-label',
+    '∀ x, P(x)'
+  );
+
+  await expect(
+    page.getByRole('button',{name:/Prove theorem/})
+  ).toBeEnabled();
+});
