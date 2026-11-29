@@ -70,6 +70,18 @@ class Problem(BaseModel):
                 message = str(exc)
                 if self.mode != 'prop' and "Expected '.'" in message:
                     message += "; use forall x. P(x) or exists x. P(x)"
+                elif "Duplicate binder" in message:
+                    message += "; use distinct names, such as forall x y, R(x,y)"
+                elif "Numeral limit" in message:
+                    message += "; individual natural-number literals must be between 0 and 60"
+                elif "Arithmetic term requires an equality" in message:
+                    message += "; enter an equality, such as 2 + 2 = 4"
+                elif "Unexpected character ':'" in message and self.mode != 'prop':
+                    message += "; typed quantifiers are not supported; use forall x, P(x)"
+                elif "Unexpected character '/'" in message and self.mode != 'prop':
+                    message += "; infix division is not supported"
+                    if self.mode == 'mathlib':
+                        message += "; use div(x,y) for natural-number division"
                 elif "Unexpected" in message:
                     message += "; enter one formula per field, with assumptions in Premises"
                 raise ValueError(f"{label}: {message}") from exc
