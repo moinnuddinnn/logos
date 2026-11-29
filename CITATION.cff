@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+
+message: "If you use LOGOS in your research, please cite this software."
+
+title: "LOGOS: A Neuro-Symbolic Automated Theorem Prover"
+
+type: software
+
+authors:
+  - name: "LOGOS Contributors"
+
+version: "0.1.1"
+
+date-released: 2026-11-29
+
+license: Apache-2.0
+
+repository-code: "https://github.com/moinnuddinnn/logos"
+
+url: "https://github.com/moinnuddinnn/logos"
+
+abstract: >
+  LOGOS is an experimental neuro-symbolic automated theorem proving
+  framework and mathematical research environment integrating
+  symbolic reasoning, independent proof verification, artificial
+  neural networks, reinforcement learning, Monte Carlo tree search,
+  first-order logic, Peano arithmetic, Lean 4 and Mathlib.
+  It investigates learned guidance for bounded mathematical
+  proof search while preserving independent verification.
+
+keywords:
+  - automated theorem proving
+  - mathematical logic
+  - neuro-symbolic artificial intelligence
+  - formal verification
+  - artificial neural networks
+  - reinforcement learning
+  - Monte Carlo tree search
+  - first-order logic
+  - Peano arithmetic
+  - mathematical induction
+  - Lean 4
+  - Mathlib
