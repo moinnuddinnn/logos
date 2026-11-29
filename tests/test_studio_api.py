@@ -118,3 +118,26 @@ def test_library_job_configuration(monkeypatch):
     assert args[args.index('--timeout') + 1] == '150'
     assert args[args.index('--top-k') + 1] == '7'
     assert timeout == 165
+
+
+
+def test_configured_studio_origin(monkeypatch):
+    origin = 'http://127.0.0.1:43891'
+    payload = {'goal': 'P -> P'}
+    monkeypatch.delenv('LOGOS_STUDIO_PORT', raising=False)
+    with TestClient(app) as client:
+        response = client.post('/api/validate', json=payload, headers={'Origin': origin})
+        assert response.status_code == 403
+        monkeypatch.setenv('LOGOS_STUDIO_PORT', '43891')
+        response = client.post('/api/validate', json=payload, headers={'Origin': origin})
+        assert response.status_code == 200
+        assert response.json() == {'valid': True}
+        response = client.post('/api/jobs', json=payload, headers={'Origin': origin})
+        assert response.status_code == 202
+        for other in ('http://127.0.0.1:43892', 'https://evil.example', 'null',
+                      'http://127.0.0.1.evil.example:43891'):
+            response = client.post('/api/validate', json=payload, headers={'Origin': other})
+            assert response.status_code == 403
+        monkeypatch.setenv('LOGOS_STUDIO_PORT', '43891@evil.example')
+        response = client.post('/api/validate', json=payload, headers={'Origin': origin})
+        assert response.status_code == 403

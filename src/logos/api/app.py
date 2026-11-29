@@ -1,4 +1,5 @@
 """Local-only HTTP adapter. Never accepts shell commands or arbitrary file paths."""
+import os
 import shutil
 from pathlib import Path
 from typing import Literal
@@ -21,8 +22,13 @@ jobs = Jobs()
 @app.middleware('http')
 async def local_origin(request: Request, call_next):
     origin = request.headers.get('origin')
-    if origin and origin not in {'http://127.0.0.1:5173', 'http://localhost:5173',
-                                 'http://127.0.0.1:8000', 'http://localhost:8000'}:
+    allowed = {'http://127.0.0.1:5173', 'http://localhost:5173',
+               'http://127.0.0.1:8000', 'http://localhost:8000'}
+    # Permit the explicitly configured local frontend, including isolated E2E runs.
+    port = os.environ.get('LOGOS_STUDIO_PORT', '')
+    if port.isascii() and port.isdecimal() and len(port) <= 5 and 1 <= int(port) <= 65535:
+        allowed.add(f'http://127.0.0.1:{int(port)}')
+    if origin and origin not in allowed:
         return JSONResponse({'detail': 'Origin not allowed'}, status_code=403)
     return await call_next(request)
 

@@ -1,4 +1,15 @@
 import { expect, test } from '@playwright/test';
+
+// Exercise the browser's POST Origin through Vite, not just an API health GET.
+test.beforeEach(async ({ request, baseURL }) => {
+  if (!baseURL) throw new Error('Missing Studio base URL');
+  const response = await request.post('/api/validate', {
+    headers: { Origin: new URL(baseURL).origin },
+    data: { goal: 'P -> P' },
+  });
+  expect(response.status(), await response.text()).toBe(200);
+  expect(await response.json()).toEqual({ valid: true });
+});
 test('proves and exports a theorem using the real local API', async ({page})=>{
  await page.goto('/');
  await expect(page.getByText('Local engine connected')).toBeVisible();
@@ -25,7 +36,7 @@ test('quantifier diagnostics and Mathlib controls', async ({page})=>{
  await page.locator('.monaco-editor .view-lines').click();
  await page.keyboard.press('Control+a');
  await page.keyboard.insertText('forall x P(x)');
- await expect(page.getByRole('alert')).toContainText('use forall x. P(x)');
+ await expect(page.locator('.diagnostic[role="alert"]')).toContainText('use forall x. P(x)');
  await expect(prove).toBeDisabled();
  await page.getByRole('button',{name:/Quantified commutativity/}).click();
  await expect(prove).toBeEnabled();

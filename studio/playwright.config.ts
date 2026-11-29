@@ -21,10 +21,12 @@ export default defineConfig({
   use: {
     baseURL: uiURL,
     browserName: 'chromium',
+    trace: 'retain-on-failure',
   },
   webServer: [
     {
       command: `cd .. && python -m uvicorn logos.api.app:app --host 127.0.0.1 --port ${apiPort}`,
+      env: { LOGOS_STUDIO_PORT: String(uiPort) },
       url: `${apiURL}/api/health`,
       reuseExistingServer: false,
       timeout: 120000,
