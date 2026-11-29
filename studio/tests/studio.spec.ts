@@ -68,3 +68,51 @@ test('proves a theorem using conventional numerical notation', async ({page}) =>
     page.getByRole('button', {name:/Export certificate/})
   ).toBeVisible();
 });
+
+
+test('renders arithmetic using mathematical AST notation', async ({page}) => {
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button', {
+    name: /Numerical addition/
+  }).click();
+
+  await expect(
+    page.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label', '2 + 2 = 4');
+
+  await expect(
+    page.getByTestId('math-preview').locator('.katex')
+  ).toBeVisible();
+
+  await page.getByRole('button', {
+    name: /Prove theorem/
+  }).click();
+
+  await expect(
+    page.getByText('PROVED', {exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await expect(
+    page.locator('.tree > summary').first()
+  ).toContainText('2 + 2 = 4');
+
+  await expect(
+    page.getByRole('button', {name:/Export certificate/})
+  ).toBeVisible();
+
+  await page.getByRole('button', {
+    name: /Addition commutativity/
+  }).click();
+
+  await expect(
+    page.getByTestId('math-preview')
+  ).toHaveAttribute(
+    'aria-label',
+    '∀ x, ∀ y, x + y = y + x'
+  );
+});
