@@ -5,7 +5,7 @@ import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 (self as typeof self & {MonacoEnvironment?: {getWorker: () => Worker}}).MonacoEnvironment = { getWorker: () => new EditorWorker() };
 loader.config({ monaco });
 monaco.languages.register({id:'logos'});
-monaco.languages.setMonarchTokensProvider('logos', {tokenizer:{root:[[/\b(forall|exists|true|false)\b/,'keyword'],[/[∀∃¬∧∨→↔=!?&|<>~-]+/,'operator'],[/[A-Za-z_][\w]*/,'identifier'],[/[(),.]/,'delimiter']]}});
+monaco.languages.setMonarchTokensProvider('logos', {tokenizer:{root:[[/\b(forall|exists|true|false)\b/,'keyword'],[/[∀∃¬∧∨→↔=!?&|<>~+*×-]+/,'operator'],[/[0-9]+/,'number'],[/[A-Za-z_][\w]*/,'identifier'],[/[(),.]/,'delimiter']]}});
 monaco.editor.defineTheme('logos-dark',{base:'vs-dark',inherit:true,rules:[{token:'keyword',foreground:'B5A3FF'},{token:'operator',foreground:'78DBC9'}],colors:{'editor.background':'#131923','editor.foreground':'#E4E9F2','editorLineNumber.foreground':'#58677C','editor.lineHighlightBackground':'#1C2533'}});
 export function FormulaEditor({value,onChange,readOnly=false,diagnostic=''}:{value:string;onChange:(value:string)=>void;readOnly?:boolean;diagnostic?:string}) {
  const [model,setModel]=useState<monaco.editor.ITextModel|null>(null);
