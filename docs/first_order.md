@@ -12,7 +12,7 @@ formula    := implication (IFF implication)*
 implication:= disjunction (IMPLIES implication)?
 disjunction:= conjunction (OR conjunction)*
 conjunction:= unary (AND unary)*
-unary      := NOT unary | quantifier identifier '.' formula
+unary      := NOT unary | quantifier identifier+ ('.' | ',') formula
             | '(' formula ')' | TRUE | FALSE | atomic
 atomic     := predicate ['(' [term (',' term)*] ')'] | term '=' term
 term       := '?' identifier | identifier ['(' [term (',' term)*] ')']
@@ -75,3 +75,39 @@ Extend proof certificates and kernel validation to quantified inference rules
 with explicit eigenvariable and freshness conditions; then introduce term
 unification with an occurs check. No quantified proof or neural inference is
 claimed by this block.
+
+
+## Block 23: Grouped Quantifiers
+
+LOGOS supports grouped universal and existential quantifiers.
+
+```text
+∀ x y, R(x,y)
+∃ x y z, R(x,y,z)
+∀ x y, ∃ z, R(x,y,z)
+```
+
+Grouped quantifiers expand into nested quantifier nodes in the
+existing immutable first-order abstract syntax tree.
+
+For example:
+
+```text
+∀ x y, R(x,y)
+```
+
+is syntactically equivalent to:
+
+```text
+forall x. forall y. R(x,y)
+```
+
+Both periods and commas may delimit quantifier declarations.
+Grouped binders must have distinct names. Nested quantifier
+shadowing remains supported.
+
+The original syntax, variable binding rules, signature checks,
+proof certificates and verification kernels remain unchanged.
+
+Typed quantifiers and arithmetic infix notation are not yet
+part of this extension.
