@@ -141,3 +141,15 @@ def test_configured_studio_origin(monkeypatch):
         monkeypatch.setenv('LOGOS_STUDIO_PORT', '43891@evil.example')
         response = client.post('/api/validate', json=payload, headers={'Origin': origin})
         assert response.status_code == 403
+
+
+@pytest.mark.parametrize('payload', [
+    {'mode': 'fol', 'goal': '∀ x y, x=x'},
+    {'mode': 'pa', 'goal': '∀ x y, add(x,y)=add(y,x)'},
+])
+def test_grouped_quantifier_jobs(payload):
+    with TestClient(app) as client:
+        assert client.post('/api/validate', json=payload).json() == {'valid': True}
+        result = completed(client, payload)
+    assert result['status'] == 'PROVED', result
+    assert result['verified']
