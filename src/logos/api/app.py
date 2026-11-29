@@ -15,7 +15,7 @@ from logos.logic.render import render_formula
 from logos.parser import parse
 from logos.parser.first_order import parse_formula
 
-app = FastAPI(title='LOGOS Studio API', version='0.1.0')
+app = FastAPI(title='LOGOS Studio API', version='0.1.2')
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 jobs = Jobs()
 

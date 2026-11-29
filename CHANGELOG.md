@@ -6,6 +6,22 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-29
+
+### Added
+
+- Grouped universal and existential quantifiers.
+- Conventional mathematical input notation.
+- Natural number literals.
+- Precedence-aware infix addition and multiplication.
+- Parenthesized arithmetic terms.
+- AST-based Unicode and LaTeX rendering.
+- Mathematical preview API.
+- Formatted mathematical proof presentation.
+- Arithmetic syntax highlighting.
+- Expanded mathematical and browser regression tests.
+
+
 ### Added
 
 - Apache License 2.0.
@@ -58,6 +74,8 @@ The project follows Semantic Versioning.
 - Monaco Editor and KaTeX integration.
 - Automated API and browser regression testing.
 
-[Unreleased]: https://github.com/moinnuddinnn/logos/compare/v0.1.1...main
+[Unreleased]: https://github.com/moinnuddinnn/logos/compare/v0.1.2...main
 [0.1.1]: https://github.com/moinnuddinnn/logos/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/moinnuddinnn/logos/releases/tag/v0.1.0
+
+[0.1.2]: https://github.com/moinnuddinnn/logos/compare/v0.1.1...v0.1.2
