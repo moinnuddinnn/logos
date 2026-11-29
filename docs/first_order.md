@@ -15,7 +15,11 @@ conjunction:= unary (AND unary)*
 unary      := NOT unary | quantifier identifier+ ('.' | ',') formula
             | '(' formula ')' | TRUE | FALSE | atomic
 atomic     := predicate ['(' [term (',' term)*] ')'] | term '=' term
-term       := '?' identifier | identifier ['(' [term (',' term)*] ')']
+term       := product ('+' product)*
+product    := term_atom (('*' | '×') term_atom)*
+term_atom  := numeral | '(' term ')' | '?' identifier
+            | identifier ['(' [term (',' term)*] ')']
+numeral    := decimal natural number
 quantifier := 'forall' | 'exists' | '∀' | '∃'
 ```
 
@@ -31,8 +35,8 @@ Use `?x` for a variable outside a binder; a matching binder also binds `?x`.
 Use `x()` for a constant named `x` inside a scope binding `x`. Constants are
 zero-arity functions. Predicates and functions have separate namespaces and
 consistent arity within each formula. Zero-arity predicates are allowed.
-Arithmetic infix notation and numeric literals are not implemented yet; use
-`zero`, `succ(x)`, `add(x,y)` and similar uninterpreted symbols.
+Arithmetic notation supports natural-number literals, addition and
+multiplication. The original functional notation remains supported.
 
 ## Binding and substitution
 
@@ -109,5 +113,48 @@ shadowing remains supported.
 The original syntax, variable binding rules, signature checks,
 proof certificates and verification kernels remain unchanged.
 
-Typed quantifiers and arithmetic infix notation are not yet
-part of this extension.
+Typed quantifiers are not yet supported.
+Arithmetic infix notation was subsequently introduced in Block 24.
+
+
+## Block 24: Numerical Literals and Infix Arithmetic
+
+LOGOS accepts conventional mathematical arithmetic notation:
+
+```text
+2 + 2 = 4
+∀ x y, x + y = y + x
+∀ x, x + 0 = x
+∀ x y z, (x + y) * z = x*z + y*z
+```
+
+Numerical literals expand into successor terms over zero.
+
+Addition and multiplication expand into the existing add and mul
+function symbols. Multiplication binds more tightly than addition.
+Both operators associate to the left.
+
+Parentheses override arithmetic precedence.
+
+The notation does not introduce new inference rules or axioms.
+In general first-order logic, the arithmetic function symbols
+remain uninterpreted unless appropriate assumptions are supplied.
+
+Peano arithmetic and recursive arithmetic interpret these symbols
+through their existing theory axioms.
+
+### Resource limits
+
+- Maximum individual numerical literal: 60.
+- Maximum input tokens: 1024.
+- Maximum AST depth: 64.
+- Maximum expanded AST nodes: 4096.
+
+Combined expressions remain subject to all parser and proof-search
+limits, including limits on expanded certificate representations.
+
+Negative numbers, decimals, division, exponentiation and typed
+quantifiers are not currently supported in the new infix syntax.
+
+Successful parsing does not guarantee that bounded proof search
+will find a derivation.
