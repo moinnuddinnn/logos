@@ -153,3 +153,28 @@ def test_grouped_quantifier_jobs(payload):
         result = completed(client, payload)
     assert result['status'] == 'PROVED', result
     assert result['verified']
+
+
+@pytest.mark.parametrize('payload', [
+    {'mode': 'pa', 'goal': '2 + 2 = 4'},
+    {'mode': 'pa', 'goal': '∀ x y, x+y=y+x'},
+    {'mode': 'recursive', 'goal': '∀ x, x+0=x'},
+    {'mode': 'fol', 'goal': 'P(2)', 'premises': ['P(succ(succ(zero)))']},
+])
+def test_arithmetic_notation_jobs(payload):
+    with TestClient(app) as client:
+        assert client.post('/api/validate', json=payload).json() == {'valid': True}
+        result = completed(client, payload)
+    assert result['status'] == 'PROVED', result
+    assert result['verified'] and result['certificate'] is not None
+
+
+def test_arithmetic_mathlib_notation():
+    from logos.api.jobs import library_query
+    from logos.library.lean import goal_source
+
+    assert library_query('Prime(2)', '') == 'Nat.prime_two'
+
+    assert goal_source('∀ x y, x+y=y+x') == goal_source(
+        'forall x. forall y. add(x,y)=add(y,x)'
+    )
