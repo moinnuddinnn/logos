@@ -142,15 +142,28 @@ class Parser:
                 return Neg(self.unary())
             quant = self.take("forall", "exists", "∀", "∃")
             if quant:
-                name = self.name()
-                self.expect(".")
-                self.binders.append(name)
+                names = [self.name()]
+                while re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", self.current.text):
+                    name = self.name()
+                    if name in names:
+                        self.error("Duplicate binder in quantifier group")
+                    names.append(name)
+                    if self.depth + len(names) - 1 > MAX_DEPTH:
+                        self.error("First-order nesting limit exceeded")
+                if not self.take(","):
+                    self.expect(".")
+                extra_depth = len(names) - 1
+                self.depth += extra_depth
+                self.binders.extend(names)
                 try:
                     body = self.formula()
                 finally:
-                    self.binders.pop()
+                    del self.binders[-len(names):]
+                    self.depth -= extra_depth
                 kind = Quantifier.FORALL if quant in {"forall", "∀"} else Quantifier.EXISTS
-                return Quant(kind, Var(name), body)
+                for name in reversed(names):
+                    body = Quant(kind, Var(name), body)
+                return body
             if self.take("("):
                 node = self.formula()
                 self.expect(")")
