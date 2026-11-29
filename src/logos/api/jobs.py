@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from uuid import uuid4
 
+from logos.logic.render import certificate_renderings
 from logos.parser.first_order import parse_formula
 from logos.workspace.session import Session
 
@@ -84,6 +85,9 @@ def solve(request):
             result['status'] = 'ERROR'
             return result
         result.update(verified=True, certificate=json.loads(path.read_text(encoding='utf-8')))
+        result['rendered'] = certificate_renderings(
+            result['certificate'], session.mode
+        )
         if request['lean']:
             code, audit = invoke(['lean-verify', str(path), '--kind', session.mode])
             result['lean'] = 'PASSED' if code == 0 else 'FAILED'
