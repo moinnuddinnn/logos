@@ -1,5 +1,12 @@
 # LOGOS
-
+![License](https://img.shields.io/github/license/moinnuddinnn/logos)
+![Release](https://img.shields.io/github/v/release/moinnuddinnn/logos?include_prereleases)
+![LOGOS CI](https://github.com/moinnuddinnn/logos/actions/workflows/ci.yml/badge.svg)
+![Studio CI](https://github.com/moinnuddinnn/logos/actions/workflows/studio.yml/badge.svg)
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![Lean](https://img.shields.io/badge/Lean-4.19.0-purple)
+![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
 A neuro-symbolic automated theorem proving framework. The symbolic proof checker will determine validity; learned models will eventually guide proof search.
 
 ## Quick start
