@@ -178,3 +178,49 @@ def test_arithmetic_mathlib_notation():
     assert goal_source('∀ x y, x+y=y+x') == goal_source(
         'forall x. forall y. add(x,y)=add(y,x)'
     )
+
+
+def test_ast_preview():
+    with TestClient(app) as client:
+        response = client.post(
+            '/api/preview',
+            json={'mode': 'pa', 'goal': '2+2=4'},
+        )
+
+        assert response.status_code == 200, response.text
+
+        assert response.json() == {
+            'valid': True,
+            'rendered': {
+                'unicode': '2 + 2 = 4',
+                'latex': '2 + 2 = 4',
+            },
+        }
+
+        assert client.post(
+            '/api/preview',
+            json={'mode': 'pa', 'goal': '2+'},
+        ).status_code == 422
+
+        assert client.post(
+            '/api/preview',
+            json={'goal': 'P'},
+            headers={'Origin': 'https://untrusted.example'},
+        ).status_code == 403
+
+
+def test_proof_rendering_sidecar():
+    with TestClient(app) as client:
+        result = completed(client, {
+            'mode': 'pa',
+            'goal': '2+2=4',
+        })
+
+    assert result['status'] == 'PROVED'
+    assert result['verified']
+
+    certificate = result['certificate']
+
+    assert 'succ(' in certificate['goal']
+
+    assert result['rendered'][certificate['proof']['formula']] == '2 + 2 = 4'
