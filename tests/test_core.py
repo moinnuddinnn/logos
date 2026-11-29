@@ -1,18 +1,19 @@
 import pytest
 
+from logos import __version__
 from logos.cli import main
 
 
 def test_info(capsys):
     assert main(["info"]) == 0
-    assert "LOGOS 0.1.0" in capsys.readouterr().out
+    assert f"LOGOS {__version__}" in capsys.readouterr().out
 
 
 def test_version(capsys):
     with pytest.raises(SystemExit) as exc:
         main(["--version"])
     assert exc.value.code == 0
-    assert "LOGOS 0.1.0" in capsys.readouterr().out
+    assert f"LOGOS {__version__}" in capsys.readouterr().out
 
 
 def test_tokenize(capsys):

@@ -141,3 +141,86 @@ def test_configured_studio_origin(monkeypatch):
         monkeypatch.setenv('LOGOS_STUDIO_PORT', '43891@evil.example')
         response = client.post('/api/validate', json=payload, headers={'Origin': origin})
         assert response.status_code == 403
+
+
+@pytest.mark.parametrize('payload', [
+    {'mode': 'fol', 'goal': '∀ x y, x=x'},
+    {'mode': 'pa', 'goal': '∀ x y, add(x,y)=add(y,x)'},
+])
+def test_grouped_quantifier_jobs(payload):
+    with TestClient(app) as client:
+        assert client.post('/api/validate', json=payload).json() == {'valid': True}
+        result = completed(client, payload)
+    assert result['status'] == 'PROVED', result
+    assert result['verified']
+
+
+@pytest.mark.parametrize('payload', [
+    {'mode': 'pa', 'goal': '2 + 2 = 4'},
+    {'mode': 'pa', 'goal': '∀ x y, x+y=y+x'},
+    {'mode': 'recursive', 'goal': '∀ x, x+0=x'},
+    {'mode': 'fol', 'goal': 'P(2)', 'premises': ['P(succ(succ(zero)))']},
+])
+def test_arithmetic_notation_jobs(payload):
+    with TestClient(app) as client:
+        assert client.post('/api/validate', json=payload).json() == {'valid': True}
+        result = completed(client, payload)
+    assert result['status'] == 'PROVED', result
+    assert result['verified'] and result['certificate'] is not None
+
+
+def test_arithmetic_mathlib_notation():
+    from logos.api.jobs import library_query
+    from logos.library.lean import goal_source
+
+    assert library_query('Prime(2)', '') == 'Nat.prime_two'
+
+    assert goal_source('∀ x y, x+y=y+x') == goal_source(
+        'forall x. forall y. add(x,y)=add(y,x)'
+    )
+
+
+def test_ast_preview():
+    with TestClient(app) as client:
+        response = client.post(
+            '/api/preview',
+            json={'mode': 'pa', 'goal': '2+2=4'},
+        )
+
+        assert response.status_code == 200, response.text
+
+        assert response.json() == {
+            'valid': True,
+            'rendered': {
+                'unicode': '2 + 2 = 4',
+                'latex': '2 + 2 = 4',
+            },
+        }
+
+        assert client.post(
+            '/api/preview',
+            json={'mode': 'pa', 'goal': '2+'},
+        ).status_code == 422
+
+        assert client.post(
+            '/api/preview',
+            json={'goal': 'P'},
+            headers={'Origin': 'https://untrusted.example'},
+        ).status_code == 403
+
+
+def test_proof_rendering_sidecar():
+    with TestClient(app) as client:
+        result = completed(client, {
+            'mode': 'pa',
+            'goal': '2+2=4',
+        })
+
+    assert result['status'] == 'PROVED'
+    assert result['verified']
+
+    certificate = result['certificate']
+
+    assert 'succ(' in certificate['goal']
+
+    assert result['rendered'][certificate['proof']['formula']] == '2 + 2 = 4'

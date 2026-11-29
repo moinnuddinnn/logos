@@ -147,7 +147,7 @@ def test_signature_and_tree():
 @pytest.mark.parametrize("source", [
     "", "P(", "forall x P(x)", "exists . P(a)", "P(a) Q(a)", "P(@)",
     "P(a) & P(a,b)", "P(f) & Q(f(a))", "?x", "P(a,)", "a = b = c",
-    "forall true. P(a)", "forall x. (P(x)", "P(1)", "P ->", "P(?true)",
+    "forall true. P(a)", "forall x. (P(x)", "P(1.5)", "P ->", "P(?true)",
 ])
 def test_invalid(source):
     with pytest.raises(FOLError):
