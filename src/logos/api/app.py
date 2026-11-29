@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
 from logos.api.jobs import Jobs, QueueFull
+from logos.logic.render import render_formula
 from logos.parser import parse
 from logos.parser.first_order import parse_formula
 
@@ -94,6 +95,15 @@ async def validation_error(_request: Request, exc: RequestValidationError):
 @app.post('/api/validate')
 def validate(problem: Problem):
     return {'valid': bool(problem.goal)}
+
+
+@app.post('/api/preview')
+def preview(problem: Problem):
+    try:
+        rendered = render_formula(problem.goal, problem.mode)
+    except RecursionError:
+        rendered = None
+    return {'valid': True, 'rendered': rendered}
 
 
 @app.get('/api/health')
