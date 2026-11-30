@@ -485,3 +485,121 @@ test('visualizes verified arithmetic proof dependencies', async ({page})=>{
     page.getByTestId('gentzen-tree')
   ).toBeVisible();
 });
+
+
+test('persists mathematical projects across browser reloads', async ({page}) => {
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+
+  const workspace=page.locator('.workspace-card');
+
+  await workspace.locator('summary').click();
+
+  const status=workspace.getByRole('status');
+
+  const name='Logic research '+Date.now();
+
+  await workspace.getByLabel(
+    'New project name'
+  ).fill(name);
+
+  await workspace.getByRole('button',{
+    name:'Create project',
+    exact:true
+  }).click();
+
+  await expect(status).toHaveText(
+    'Project created.'
+  );
+
+  await workspace.getByLabel(
+    'Snapshot title'
+  ).fill('Modus ponens research');
+
+  await workspace.getByLabel(
+    'Research notes'
+  ).fill('Investigate implication elimination.');
+
+  await workspace.getByRole('button',{
+    name:'Save theorem snapshot',
+    exact:true
+  }).click();
+
+  await expect(status).toHaveText(
+    'Mathematical snapshot saved.'
+  );
+
+  await page.reload();
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await workspace.locator('summary').click();
+
+  await workspace.getByLabel(
+    'Research project'
+  ).selectOption({label:name});
+
+  await workspace.getByLabel(
+    'Search saved theorems'
+  ).fill('modus');
+
+  const load=workspace.getByRole('button',{
+    name:'Load Modus ponens research',
+    exact:true
+  });
+
+  await load.click();
+
+  await expect(status).toHaveText(
+    'Mathematical snapshot restored.'
+  );
+
+  await expect(
+    workspace.getByLabel('Research notes')
+  ).toHaveValue(
+    'Investigate implication elimination.'
+  );
+
+  await expect(
+    page.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label','Q');
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await expect(load).toBeEnabled();
+
+  await load.click();
+
+  await expect(
+    page.getByText('No derivation yet')
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toHaveCount(0);
+
+});
