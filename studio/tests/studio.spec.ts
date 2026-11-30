@@ -97,6 +97,10 @@ test('renders arithmetic using mathematical AST notation', async ({page}) => {
     page.getByText('PROVED', {exact:true})
   ).toBeVisible({timeout:90000});
 
+  await page.getByRole('button',{
+    name:'Compact view',exact:true
+  }).click();
+
   await expect(
     page.locator('.tree > summary').first()
   ).toContainText('2 + 2 = 4');
