@@ -176,3 +176,173 @@
   color:#bdcadd;
   line-height:1.6;
 }
+
+
+/* Block 28: Gentzen proof trees */
+
+.gentzen {
+  min-width:0;
+}
+
+.gentzen-toolbar {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:14px;
+  background:#111923;
+  border:1px solid var(--border);
+  border-radius:8px 8px 0 0;
+}
+
+.gentzen-toolbar strong {
+  font-size:14px;
+}
+
+.gentzen-toolbar small {
+  display:block;
+  margin-top:5px;
+  font-size:11px;
+  color:var(--muted);
+}
+
+.gentzen-toolbar button {
+  color:var(--teal);
+  font-size:11px;
+}
+
+.gentzen-controls {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+  padding:10px;
+  border:1px solid var(--border);
+  border-top:0;
+}
+
+.gentzen-controls button,
+.gentzen-controls select,
+.gentzen-controls label {
+  font-size:11px;
+}
+
+.gentzen-controls select {
+  padding:5px;
+  margin-left:8px;
+}
+
+.gentzen-viewport {
+  overflow:auto;
+  display:flex;
+  align-items:flex-start;
+  padding:25px;
+  max-height:460px;
+  min-height:180px;
+  border:1px solid var(--border);
+  border-top:0;
+  background:#101722;
+}
+
+.gentzen-inference {
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  flex-shrink:0;
+  width:max-content;
+  min-width:90px;
+  max-width:none;
+  margin:0 auto;
+}
+
+.gentzen-premises {
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:24px;
+  padding:8px 4px 0;
+}
+
+.gentzen-conclusion {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:5px 2px;
+}
+
+.gentzen-conclusion.inference-bar {
+  border-top:2px solid #779ba8;
+}
+
+.gentzen-conclusion.selected {
+  background:#263e3c;
+}
+
+.gentzen-formula {
+  font:17px/1.5 Georgia,serif;
+  background:transparent;
+  border:0;
+  max-width:460px;
+  overflow-wrap:anywhere;
+  text-align:center;
+  color:#e4e9f2;
+}
+
+.gentzen-rule {
+  background:transparent;
+  border:0;
+  font:13px Georgia,serif;
+  color:var(--teal);
+  padding:5px;
+  flex-shrink:0;
+}
+
+.gentzen-branch-note {
+  font-size:10px;
+  text-align:center;
+  color:#d7b3f3;
+  padding:5px;
+}
+
+.gentzen-hidden {
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:8px;
+}
+
+.gentzen-inspector {
+  border:1px solid var(--border);
+  border-top:0;
+  padding:14px;
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+
+.gentzen-inspector h3 {
+  font-size:14px;
+  margin:0 0 10px;
+}
+
+.gentzen-inspected-formula {
+  font:18px/1.5 Georgia,serif;
+  color:var(--teal);
+  padding:8px 0;
+}
+
+.gentzen-metadata {
+  color:#c3cddd;
+  font-family:monospace;
+  font-size:11px;
+}
+
+.gentzen-navigation {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.gentzen-navigation button {
+  font-size:11px;
+}
