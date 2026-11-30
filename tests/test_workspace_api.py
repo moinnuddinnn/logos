@@ -163,6 +163,198 @@ def test_workspace_routes_registered_once(monkeypatch):
         (snapshots, 'post'),
         (snapshot, 'get'),
         (snapshot, 'delete'),
+        (snapshot + '/attempts', 'get'),
+        (snapshot + '/attempts', 'post'),
+        (snapshot + '/attempts/{job_id}', 'get'),
+        (snapshot + '/attempts/{job_id}/reverify', 'post'),
     }
 
     assert routes == expected
+
+
+def create_snapshot(client, pid, problem):
+    response = client.post(
+        f'{BASE}/{pid}/snapshots',
+        json={
+            'title': 'Mathematical experiment',
+            'problem': problem
+        }
+    )
+
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def finish_job(client, problem):
+    import time
+
+    response = client.post('/api/jobs', json=problem)
+
+    assert response.status_code == 202, response.text
+
+    job_id = response.json()['id']
+
+    for _ in range(800):
+        job = client.get(
+            f'/api/jobs/{job_id}'
+        ).json()
+
+        if job['state'] == 'done':
+            return job
+
+        time.sleep(0.025)
+
+    pytest.fail('Proof job did not finish')
+
+
+@pytest.mark.parametrize('problem', [
+    {'goal': 'P -> P'},
+    {'mode': 'fol', 'goal': 'forall x. x=x'},
+    {'mode': 'pa', 'goal': '2+2=4'},
+])
+def test_archive_and_reverify(client, problem):
+
+    pid = project(client)
+    snapshot = create_snapshot(client, pid, problem)
+
+    job = finish_job(client, problem)
+
+    assert job['result']['verified']
+
+    url = f"{BASE}/{pid}/snapshots/{snapshot['id']}/attempts"
+
+    payload = {'job_id': job['id']}
+
+    response = client.post(url, json=payload)
+
+    assert response.status_code == 201, response.text
+
+    saved = response.json()
+
+    assert saved['status'] == 'PROVED'
+    assert saved['historical_verified']
+    assert saved['duration_ms'] >= 0
+    assert len(saved['artifact_sha256']) == 64
+
+    # Archival is idempotent.
+    assert client.post(url, json=payload).json() == saved
+
+    assert client.get(url).json()['items'] == [saved]
+
+    detail = client.get(
+        f"{url}/{job['id']}"
+    ).json()
+
+    assert detail['result']['certificate'] == job['result']['certificate']
+
+    checked = client.post(
+        f"{url}/{job['id']}/reverify"
+    )
+
+    assert checked.status_code == 200, checked.text
+
+    restored = checked.json()
+
+    assert restored['problem'] == snapshot['problem']
+    assert restored['job']['result']['verified']
+    assert restored['job']['result']['lean'] == 'NOT_RUN'
+
+
+def test_archive_rejects_mismatched_problem(client):
+
+    pid = project(client)
+
+    snapshot = create_snapshot(
+        client, pid, {'goal': 'P -> P'}
+    )
+
+    job = finish_job(
+        client, {'goal': 'Q -> Q'}
+    )
+
+    url = f"{BASE}/{pid}/snapshots/{snapshot['id']}/attempts"
+
+    assert client.post(
+        url, json={'job_id': job['id']}
+    ).status_code == 409
+
+    assert client.get(url).json()['items'] == []
+
+    # The browser cannot supply its own claimed proof result.
+    assert client.post(url, json={
+        'job_id': job['id'],
+        'verified': True
+    }).status_code == 422
+
+
+def test_archive_unknown_result(client):
+
+    pid = project(client)
+
+    problem = {'goal': 'P -> P', 'depth': 0}
+
+    snapshot = create_snapshot(client, pid, problem)
+    job = finish_job(client, problem)
+
+    assert job['result']['status'] == 'UNKNOWN'
+
+    url = f"{BASE}/{pid}/snapshots/{snapshot['id']}/attempts"
+
+    response = client.post(
+        url,
+        json={'job_id': job['id']}
+    )
+
+    assert response.status_code == 201
+
+    saved = response.json()
+
+    assert saved['status'] == 'UNKNOWN'
+    assert not saved['historical_verified']
+    assert saved['artifact_sha256'] is None
+
+    assert client.post(
+        f"{url}/{job['id']}/reverify"
+    ).status_code == 409
+
+
+def test_rejects_modified_archived_certificate(client):
+
+    from sqlalchemy.orm import Session
+
+    from logos.storage.models import Attempt
+
+    pid = project(client)
+
+    problem = {'goal': 'P -> P'}
+
+    snapshot = create_snapshot(client, pid, problem)
+    job = finish_job(client, problem)
+
+    sid = snapshot['id']
+
+    url = f'{BASE}/{pid}/snapshots/{sid}/attempts'
+
+    assert client.post(
+        url, json={'job_id': job['id']}
+    ).status_code == 201
+
+    store = app.dependency_overrides[workspace_store]()
+
+    with Session(store.engine) as session, session.begin():
+        row = session.get(Attempt, (sid, job['id']))
+
+        result = dict(row.result)
+        certificate = dict(result['certificate'])
+
+        certificate['goal'] = 'Q'
+        result['certificate'] = certificate
+
+        row.result = result
+
+    response = client.post(
+        f"{url}/{job['id']}/reverify"
+    )
+
+    assert response.status_code == 409
+    assert 'fingerprint mismatch' in response.json()['detail']
