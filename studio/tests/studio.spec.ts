@@ -603,3 +603,119 @@ test('persists mathematical projects across browser reloads', async ({page}) => 
   ).toHaveCount(0);
 
 });
+
+
+test('archives and independently restores a historical proof', async ({page})=>{
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const workspace=page.locator('.workspace-card');
+
+  await workspace.locator('summary').first().click();
+
+  const name='Proof history '+Date.now();
+
+  await workspace.getByLabel(
+    'New project name'
+  ).fill(name);
+
+  await workspace.getByRole('button',{
+    name:'Create project',
+    exact:true
+  }).click();
+
+  await workspace.getByLabel(
+    'Snapshot title'
+  ).fill('Historical modus ponens');
+
+  await workspace.getByRole('button',{
+    name:'Save theorem snapshot',
+    exact:true
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await workspace.getByRole('button',{
+    name:'History Historical modus ponens',
+    exact:true
+  }).click();
+
+  const history=page.locator('.history-panel');
+
+  await history.getByRole('button',{
+    name:'Archive current attempt',
+    exact:true
+  }).click();
+
+  await expect(
+    history.getByRole('status')
+  ).toHaveText('Proof attempt archived.');
+
+  await page.reload();
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await workspace.locator('summary').first().click();
+
+  await workspace.getByLabel(
+    'Research project'
+  ).selectOption({label:name});
+
+  await workspace.getByRole('button',{
+    name:'History Historical modus ponens',
+    exact:true
+  }).click();
+
+  await history.getByRole('button',{
+    name:'Inspect attempt',
+    exact:true
+  }).click();
+
+  await expect(
+    history.getByText('Verified at archival: YES')
+  ).toBeVisible();
+
+  await history.getByRole('button',{
+    name:'Reverify and restore proof',
+    exact:true
+  }).click();
+
+  await expect(
+    history.getByRole('status')
+  ).toHaveText(
+    'Historical certificate independently reverified.',
+    {timeout:90000}
+  );
+
+  await expect(
+    page.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+});
