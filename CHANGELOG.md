@@ -6,6 +6,73 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-30
+
+### Added
+
+#### Persistent mathematical workspace
+
+- SQLAlchemy 2 database infrastructure.
+- Alembic schema migrations.
+- SQLite-backed mathematical research projects.
+- Immutable mathematical problem snapshots.
+- Persistent research notes.
+- Mathematical snapshot search and restoration.
+- Project isolation and transactional storage.
+
+#### Mathematical proof history
+
+- Persistent successful and unsuccessful proof attempts.
+- Mathematical certificate archival.
+- SHA-256 proof artifact fingerprints.
+- Original proof-search configuration tracking.
+- Monotonic execution duration measurements.
+- Historical verification reports.
+- Independent historical certificate reverification.
+- Restoration of archived Fitch, Gentzen and graph proofs.
+
+#### Database portability
+
+- Optional PostgreSQL backend using Psycopg 3.
+- Database-independent mathematical project archives.
+- Transactional JSON project import and export.
+- Untrusted imported proof quarantine.
+- Independent verification of imported certificates.
+- Consistent SQLite backups.
+- Workspace administration command-line utility.
+- Automated PostgreSQL integration testing.
+
+#### Professional mathematical IDE
+
+- Independent mathematical document tabs.
+- Concurrent proof searches across documents.
+- Independent theorem and proof state.
+- Resizable explorer and inspector panels.
+- Collapsible workspace panels.
+- Persistent layout preferences.
+- Keyboard-accessible panel resizing.
+- Responsive multi-document interface.
+
+### Improved
+
+- Mathematical problem validation architecture.
+- Proof provenance and historical reproducibility.
+- Database and browser test isolation.
+- Mathematical research organization.
+- Continuous integration infrastructure.
+- Storage and IDE documentation.
+- Frontend regression coverage.
+
+### Security and correctness
+
+- Imported proof claims are never automatically trusted.
+- Historical certificates require independent reverification.
+- Proof attempts are matched to their exact mathematical snapshots.
+- Imported Lean source is not automatically executed.
+- Mathematical verification kernels remain authoritative.
+
+
+
 ## [0.2.1] - 2026-11-30
 
 ### Added
@@ -112,10 +179,12 @@ The project follows Semantic Versioning.
 - Monaco Editor and KaTeX integration.
 - Automated API and browser regression testing.
 
-[Unreleased]: https://github.com/moinnuddinnn/logos/compare/v0.2.1...main
+[Unreleased]: https://github.com/moinnuddinnn/logos/compare/v0.3.0...main
 [0.1.1]: https://github.com/moinnuddinnn/logos/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/moinnuddinnn/logos/releases/tag/v0.1.0
 
 [0.1.2]: https://github.com/moinnuddinnn/logos/compare/v0.1.1...v0.1.2
 
 [0.2.1]: https://github.com/moinnuddinnn/logos/compare/v0.2.0...v0.2.1
+
+[0.3.0]: https://github.com/moinnuddinnn/logos/compare/v0.2.1...v0.3.0
