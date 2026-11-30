@@ -250,3 +250,88 @@ test('visualizes verified Fitch subproofs and inference dependencies', async ({p
     })
   ).toBeVisible();
 });
+
+
+test('explores verified Gentzen inference trees', async ({page})=>{
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Numerical addition/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  const tree=page.getByTestId('gentzen-tree');
+
+  await expect(tree).toBeVisible();
+
+  await expect(
+    tree.locator(
+      '[data-node="1"] > .gentzen-conclusion .gentzen-formula'
+    )
+  ).toHaveText('2 + 2 = 4');
+
+  await expect(
+    tree.locator('.inference-bar').first()
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Select proof node 1.1',
+    exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('gentzen-selected')
+  ).toContainText('Node 1.1 ·');
+
+  await page.getByRole('button',{
+    name:'Focus selected subtree'
+  }).click();
+
+  await expect(
+    tree.locator('[data-node="1.1"]')
+  ).toBeVisible();
+
+  await expect(
+    tree.locator('[data-node="1"]')
+  ).toHaveCount(0);
+
+  await page.getByRole('button',{
+    name:'Parent',exact:true
+  }).click();
+
+  await expect(
+    tree.locator('[data-node="1"]')
+  ).toBeVisible();
+
+  await page.getByLabel('Display depth').selectOption('3');
+
+  const pending=page.waitForEvent('download');
+
+  await page.getByRole('button',{
+    name:'Export proof tree'
+  }).click();
+
+  expect(
+    (await pending).suggestedFilename()
+  ).toBe('logos-proof-tree.txt');
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+});
