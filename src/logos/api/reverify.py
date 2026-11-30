@@ -15,11 +15,12 @@ def reverify(attempt):
 
     result = attempt['result']
 
-    if (
-        attempt['status'] != 'PROVED'
-        or not attempt['historical_verified']
-        or result.get('certificate') is None
-    ):
+    eligible = (
+        attempt['status'] == 'PROVED'
+        and attempt['historical_verified']
+    ) or attempt['status'] == 'IMPORTED'
+
+    if not eligible or result.get('certificate') is None:
         raise HistoryConflict(
             'No archived LOGOS certificate is available for reverification'
         )

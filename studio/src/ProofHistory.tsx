@@ -239,6 +239,14 @@ export function ProofHistory({
 
         <h3>Historical verification report</h3>
 
+        {selected.status==='IMPORTED'&&
+          <p className="muted">
+            Imported record. Original verification and timing
+            claims are untrusted. Independently reverify the
+            certificate before accepting it.
+          </p>
+        }
+
         <p>Status: {selected.status}</p>
 
         <p>
@@ -277,7 +285,10 @@ export function ProofHistory({
           </button>
 
           <button
-            disabled={!selected.historical_verified}
+            disabled={
+              !selected.historical_verified &&
+              selected.status!=='IMPORTED'
+            }
             onClick={restore}
           >
             Reverify and restore proof
