@@ -20,6 +20,7 @@ studio = [
     "sqlalchemy>=2.0.36,<3",
     "alembic>=1.14,<2",
 ]
+postgres = ["psycopg[binary]>=3.2,<4"]
 neural = ["numpy>=1.26", "torch>=2.2"]
 
 [project.scripts]
