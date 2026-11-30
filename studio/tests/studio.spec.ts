@@ -888,3 +888,164 @@ test('persists mathematical IDE layout preferences', async ({page})=>{
   ).toBeVisible();
 
 });
+
+
+test('imports exports and opens mathematical projects in new documents',
+  async ({page,request})=>{
+
+    const project=await request.post('/api/workspace/projects',{
+      data:{name:'Portable research '+Date.now()}
+    });
+
+    expect(project.status()).toBe(201);
+
+    const savedProject=await project.json();
+
+    const snapshot=await request.post(
+      `/api/workspace/projects/${savedProject.id}/snapshots`,
+      {
+        data:{
+          title:'Quantified identity',
+          notes:'Investigate reflexivity of equality.',
+          problem:{
+            mode:'fol',
+            goal:'forall x. x=x'
+          }
+        }
+      }
+    );
+
+    expect(snapshot.status()).toBe(201);
+
+    await page.goto('/');
+
+    await expect(
+      page.getByText('Local engine connected')
+    ).toBeVisible();
+
+    const library=page.locator('.project-library');
+
+    await library.locator('summary').click();
+
+    await library.getByLabel('Library project').selectOption(
+      savedProject.id
+    );
+
+    const pending=page.waitForEvent(
+      'download',{timeout:15000}
+    ).then(
+      download=>({download,error:null}),
+      error=>({download:null,error:String(error)})
+    );
+
+    const [response]=await Promise.all([
+      page.waitForResponse(
+        response=>new URL(response.url()).pathname===
+          `/api/workspace/projects/${savedProject.id}/export`,
+        {timeout:15000}
+      ),
+
+      library.getByRole('button',{
+        name:'Export selected project',
+        exact:true
+      }).click()
+    ]);
+
+    expect(
+      response.status(),
+      await response.text()
+    ).toBe(200);
+
+    const result=await pending;
+
+    expect(result.error).toBeNull();
+
+    const archive=result.download!;
+
+    const path=test.info().outputPath('logos-project.json');
+
+    await archive.saveAs(path);
+
+    await library.getByLabel(
+      'Import project archive'
+    ).setInputFiles(path);
+
+    await expect(
+      library.getByRole('status')
+    ).toHaveText('Mathematical project imported.');
+
+    await library.getByRole('button',{
+      name:'Open Quantified identity in new document',
+      exact:true
+    }).click();
+
+    const active=page.locator(
+      '.document-pane:not([hidden])'
+    );
+
+    await expect(active).toHaveAttribute(
+      'data-document','2'
+    );
+
+    const tab=page.getByTestId('document-tab-2');
+
+    await expect(tab).toHaveAttribute(
+      'aria-label','Quantified identity'
+    );
+
+    await expect(tab).toHaveAttribute(
+      'data-unsaved','false'
+    );
+
+    await expect(
+      active.getByLabel('Research notes')
+    ).toHaveValue(
+      'Investigate reflexivity of equality.'
+    );
+
+    await expect(
+      active.getByRole('button',{
+        name:/Prove theorem/
+      })
+    ).toBeEnabled();
+
+    await expect(
+      active.getByText('No derivation yet')
+    ).toBeVisible();
+
+    page.once('dialog',dialog=>
+      dialog.accept('Equality experiment')
+    );
+
+    await page.getByRole('button',{
+      name:'Rename active document',
+      exact:true
+    }).click();
+
+    await expect(tab).toHaveAttribute(
+      'aria-label','Equality experiment'
+    );
+
+    await active.getByRole('button',{
+      name:/Numerical addition/
+    }).click();
+
+    await expect(tab).toHaveAttribute(
+      'data-unsaved','true'
+    );
+
+    await page.getByRole('button',{
+      name:'Document 1',
+      exact:true
+    }).click();
+
+    await expect(active).toHaveAttribute(
+      'data-document','1'
+    );
+
+    await expect(
+      active.getByTestId('math-preview')
+    ).toHaveAttribute(
+      'aria-label','P ∧ Q → Q ∧ P'
+    );
+});

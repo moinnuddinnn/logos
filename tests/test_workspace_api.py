@@ -159,6 +159,8 @@ def test_workspace_routes_registered_once(monkeypatch):
     expected = {
         (base, 'get'),
         (base, 'post'),
+        (base + '/{project_id}/export', 'get'),
+        (base + '/import', 'post'),
         (snapshots, 'get'),
         (snapshots, 'post'),
         (snapshot, 'get'),
@@ -358,3 +360,55 @@ def test_rejects_modified_archived_certificate(client):
 
     assert response.status_code == 409
     assert 'fingerprint mismatch' in response.json()['detail']
+
+
+
+def test_http_project_portability(client):
+    pid = project(client, 'Portable research')
+
+    snapshot = create_snapshot(
+        client, pid, {'goal': 'P -> P'}
+    )
+
+    job = finish_job(client, {'goal': 'P -> P'})
+    assert job['result']['verified']
+
+    url = f"{BASE}/{pid}/snapshots/{snapshot['id']}/attempts"
+
+    assert client.post(
+        url, json={'job_id': job['id']}
+    ).status_code == 201
+
+    exported = client.get(f'{BASE}/{pid}/export')
+
+    assert exported.status_code == 200, exported.text
+    assert exported.json()['format'] == 'logos-project-v1'
+
+    imported = client.post(
+        f'{BASE}/import',
+        content=exported.content,
+        headers={'Content-Type': 'application/json'}
+    )
+
+    assert imported.status_code == 201, imported.text
+
+    new_pid = imported.json()['id']
+    assert new_pid != pid
+
+    restored = client.get(
+        f'{BASE}/{new_pid}/snapshots'
+    ).json()['items'][0]
+
+    url = f"{BASE}/{new_pid}/snapshots/{restored['id']}/attempts"
+
+    attempt = client.get(url).json()['items'][0]
+
+    assert attempt['status'] == 'IMPORTED'
+    assert not attempt['historical_verified']
+
+    checked = client.post(
+        f"{url}/{attempt['job_id']}/reverify"
+    )
+
+    assert checked.status_code == 200, checked.text
+    assert checked.json()['job']['result']['verified']

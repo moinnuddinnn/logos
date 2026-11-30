@@ -226,3 +226,59 @@ def reverify_attempt(
     )
 
     return history_call(reverify, attempt)
+
+
+
+@router.get('/projects/{project_id}/export')
+def download_project(project_id: str, store: Store):
+    from starlette.responses import Response
+
+    from logos.storage import portability
+
+    try:
+        payload = portability.export_project(store, project_id)
+    except MissingRecord as exc:
+        raise HTTPException(404, 'Project not found') from exc
+    except (ValueError, RecursionError) as exc:
+        raise HTTPException(422, 'Project export failed') from exc
+
+    return Response(
+        content=payload,
+        media_type='application/json',
+        headers={
+            'Content-Disposition': 'attachment; filename="logos-project.json"',
+            'Cache-Control': 'no-store'
+        }
+    )
+
+
+
+@router.post('/projects/import', status_code=201)
+async def upload_project(request: Request, store: Store):
+    from starlette.concurrency import run_in_threadpool
+
+    from logos.storage import portability
+
+    content_type = request.headers.get(
+        'content-type', ''
+    ).split(';', 1)[0].strip().lower()
+
+    if content_type != 'application/json':
+        raise HTTPException(415, 'Expected a JSON project archive')
+
+    payload = bytearray()
+
+    async for chunk in request.stream():
+        if len(payload) + len(chunk) > portability.MAX_BYTES:
+            raise HTTPException(413, 'Project archive exceeds 32 MB limit')
+
+        payload.extend(chunk)
+
+    try:
+        return await run_in_threadpool(
+            portability.import_project,
+            store,
+            bytes(payload)
+        )
+    except (ValueError, RecursionError) as exc:
+        raise HTTPException(422, 'Invalid project archive') from exc

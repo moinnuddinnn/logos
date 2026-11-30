@@ -158,32 +158,47 @@ export function ProjectLibrary({
 
     void action(async()=>{
 
+      if(!project)
+        throw new Error('Select a mathematical project first.');
+
       const response=await fetch(
-        `/api/${BASE}/${project}/export`
+        `/api/${BASE}/${encodeURIComponent(project)}/export`,
+        {cache:'no-store'}
       );
 
-      if(!response.ok)
-        throw new Error(
-          `Project export failed (HTTP ${response.status}).`
-        );
+      if(!response.ok){
 
-      // Preserve the original archive bytes. Do not parse
-      // and reserialize potentially large proof artifacts.
+        const detail=await response.text();
+
+        throw new Error(
+          `Project export failed (HTTP ${response.status}): ${detail.slice(0,500)}`
+        );
+      }
+
+      const contentType=response.headers.get('content-type')??'';
+
+      if(!contentType.includes('application/json'))
+        throw new Error('Export endpoint did not return a JSON archive.');
+
       const blob=await response.blob();
 
+      if(blob.size===0)
+        throw new Error('Exported project archive is empty.');
+
       const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');
+
+      link.href=url;
+      link.download=`logos-project-${project}.json`;
+      link.style.display='none';
+
+      document.body.appendChild(link);
 
       try{
-
-        const link=document.createElement('a');
-
-        link.href=url;
-        link.download=`logos-project-${project}.json`;
         link.click();
-
       }finally{
-
-        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
       }
 
       setMessage('Mathematical project exported.');
