@@ -19,8 +19,8 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install -e '.[dev,ann,studio]'
-      - run: ruff check src/logos/api tests/test_studio_api.py
-      - run: python -m pytest -q tests/test_studio_api.py
+      - run: ruff check src/logos/api src/logos/storage tests/test_studio_api.py tests/test_workspace_storage.py tests/test_workspace_api.py
+      - run: python -m pytest -q tests/test_studio_api.py tests/test_workspace_storage.py tests/test_workspace_api.py
       - run: npm ci
         working-directory: studio
       - run: npm run test:language
