@@ -49,7 +49,7 @@ def test_persistence(tmp_path):
             text('SELECT version_num FROM alembic_version')
         ).scalar_one()
 
-        assert revision == '0001_workspace'
+        assert revision == '0002_proof_history'
 
     store.close()
 
