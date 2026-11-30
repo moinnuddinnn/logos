@@ -15,7 +15,8 @@
     "test:fitch": "node --experimental-strip-types --test tests/fitch.test.mjs",
     "test:gentzen": "node --experimental-strip-types --test tests/gentzen.test.mjs",
     "test:graph": "node --experimental-strip-types --test tests/proof-graph.test.mjs",
-    "test:ide": "node --experimental-strip-types --test tests/ide-layout.test.mjs"
+    "test:ide": "node --experimental-strip-types --test tests/ide-layout.test.mjs",
+    "test:draft": "node --experimental-strip-types --test tests/document-draft.test.mjs"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
