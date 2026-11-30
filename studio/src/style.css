@@ -618,3 +618,75 @@
   padding:12px;
   border-radius:6px;
 }
+
+
+/* Block 30B: Mathematical proof history */
+
+.history-panel {
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:15px;
+  margin:15px 0;
+  background:#111923;
+}
+
+.history-panel h3 {
+  font-size:14px;
+  margin:0 0 10px;
+}
+
+.history-panel button {
+  font-size:11px;
+}
+
+.history-list {
+  margin:12px 0;
+  max-height:320px;
+  overflow:auto;
+}
+
+.history-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:6px;
+  margin:6px 0;
+  background:#1b2938;
+}
+
+.history-row strong {
+  font:12px ui-monospace,monospace;
+  color:var(--teal);
+}
+
+.history-row small {
+  display:block;
+  margin-top:5px;
+  font-size:10px;
+  color:var(--muted);
+}
+
+.history-detail {
+  border-top:1px solid var(--border);
+  padding:15px 0 0;
+  font-size:12px;
+  overflow-wrap:anywhere;
+}
+
+.history-detail button {
+  margin:8px 6px 0 0;
+}
+
+.history-detail summary {
+  cursor:pointer;
+  color:var(--muted);
+}
+
+.history-hash {
+  font:11px ui-monospace,monospace;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}

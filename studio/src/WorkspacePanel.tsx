@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
-import {api,type Problem} from './api';
+import {api,type Job,type Problem} from './api';
+import {ProofHistory} from './ProofHistory';
 
 type Project={
   id:string;
@@ -28,7 +29,8 @@ type Props={
   busy:boolean;
   online:boolean;
   valid:boolean;
-  onLoad:(problem:Problem)=>void;
+  onLoad:(problem:Problem,job?:Job)=>void;
+  currentJobId?:string;
 };
 
 const BASE='workspace/projects';
@@ -43,12 +45,13 @@ function post<T>(path:string,body:unknown){
 }
 
 export function WorkspacePanel({
-  problem,busy,online,valid,onLoad
+  problem,busy,online,valid,onLoad,currentJobId
 }:Props){
 
   const [open,setOpen]=useState(false);
   const [projects,setProjects]=useState<Project[]>([]);
   const [project,setProject]=useState('');
+  const [historyId,setHistoryId]=useState('');
 
   const [projectName,setProjectName]=useState('');
   const [title,setTitle]=useState('');
@@ -143,6 +146,7 @@ export function WorkspacePanel({
 
       setProjects(old=>[...old,item]);
       setProject(item.id);
+      setHistoryId('');
       setProjectName('');
       setQuery('');
       setPage(0);
@@ -198,6 +202,7 @@ export function WorkspacePanel({
       );
 
       setPage(0);
+      if(historyId===id)setHistoryId('');
       setMessage('Snapshot deleted.');
       reload();
     });
@@ -247,6 +252,7 @@ export function WorkspacePanel({
             value={project}
             onChange={e=>{
               setProject(e.target.value);
+              setHistoryId('');
               setQuery('');
               setPage(0);
             }}
@@ -332,6 +338,13 @@ export function WorkspacePanel({
                 </button>
 
                 <button
+                  aria-label={`History ${row.title}`}
+                  onClick={()=>setHistoryId(row.id)}
+                >
+                  History
+                </button>
+
+                <button
                   aria-label={`Delete ${row.title}`}
                   onClick={()=>remove(row.id)}
                 >
@@ -362,6 +375,20 @@ export function WorkspacePanel({
               Next
             </button>
           </div>
+        </>}
+
+        {project&&historyId&&<>
+          <button onClick={()=>setHistoryId('')}>
+            Close proof history
+          </button>
+
+          <ProofHistory
+            key={`${project}/${historyId}`}
+            project={project}
+            snapshot={historyId}
+            currentJobId={currentJobId}
+            onLoad={onLoad}
+          />
         </>}
 
         <button onClick={reload}>
