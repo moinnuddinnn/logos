@@ -497,3 +497,124 @@
 .graph-options select:focus-visible {
   outline:2px solid var(--teal);
 }
+
+
+/* Block 30A: Persistent mathematical workspace */
+
+.workspace-card summary {
+  cursor:pointer;
+  gap:12px;
+}
+
+.workspace-card summary strong {
+  font-size:14px;
+}
+
+.workspace-body {
+  padding:16px;
+}
+
+.workspace-field {
+  display:block;
+  margin:12px 0;
+  font-size:12px;
+  color:#abb9cc;
+}
+
+.workspace-field input,
+.workspace-field select,
+.workspace-field textarea {
+  display:block;
+  width:100%;
+  margin-top:7px;
+}
+
+.workspace-field textarea {
+  resize:vertical;
+  min-height:100px;
+  line-height:1.6;
+}
+
+.workspace-create {
+  display:flex;
+  align-items:flex-end;
+  gap:10px;
+  flex-wrap:wrap;
+}
+
+.workspace-create label {
+  flex:1;
+  min-width:140px;
+  color:#abb9cc;
+  font-size:12px;
+}
+
+.workspace-create input {
+  display:block;
+  width:100%;
+  margin-top:7px;
+}
+
+.workspace-create button {
+  font-size:12px;
+}
+
+.workspace-save {
+  background:#28483f;
+  color:#a1e9d8;
+  font-weight:650;
+  font-size:12px;
+}
+
+.workspace-list {
+  max-height:340px;
+  overflow:auto;
+}
+
+.workspace-item {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#111923;
+  padding:12px;
+  margin:6px 0;
+  border:1px solid var(--border);
+  border-radius:6px;
+}
+
+.workspace-item>div {
+  flex:1;
+  min-width:0;
+}
+
+.workspace-item strong {
+  font-size:13px;
+  overflow-wrap:anywhere;
+}
+
+.workspace-item small {
+  display:block;
+  font-size:10px;
+  color:var(--muted);
+  margin-top:5px;
+}
+
+.workspace-item button {
+  font-size:11px;
+}
+
+.workspace-pagination {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:10px 0;
+  font-size:11px;
+}
+
+.workspace-message {
+  color:var(--teal);
+  font-size:12px;
+  background:#24383e;
+  padding:12px;
+  border-radius:6px;
+}
