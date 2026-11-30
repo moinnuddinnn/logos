@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
@@ -6,6 +6,20 @@ import { FormulaEditor } from './editor';
 import { FitchProof } from './FitchProof';
 import { GentzenProof } from './GentzenProof';
 import { ProofGraphView } from './ProofGraphView';
+import { WorkspacePanel } from './WorkspacePanel';
+import { PanelSeparator } from './PanelSeparator';
+import {
+  DEFAULT_LAYOUT,
+  INITIAL_DOCUMENTS,
+  MAX_DOCUMENTS,
+  LAYOUT_KEY,
+  addDocument,
+  selectDocument,
+  closeDocument,
+  parseLayout,
+  type Layout,
+  type Side
+} from './ideLayout';
 import { ApiError, api, download, submit, validate, type Health, type Job, type Mode, type Problem, type ProofNode, type RenderedFormula, type Strategy } from './api';
 import './style.css';
 const modes: {id:Mode;name:string;caption:string}[]=[{id:'prop',name:'Propositional logic',caption:'Natural deduction'},{id:'fol',name:'First-order logic',caption:'Quantifiers & equality'},{id:'pa',name:'Peano arithmetic',caption:'Induction & rewriting'},{id:'recursive',name:'Recursive arithmetic',caption:'Without induction'},{id:'mathlib',name:'Mathlib',caption:'Lean library search'}];
@@ -37,10 +51,20 @@ function LibraryResult({output,verified}:{output:string;verified:boolean}){
  try{const data=JSON.parse(output) as {lemma?:string;axioms?:string[];attempts?:{name:string;error:string}[]};return <div className="library-result"><h3>{verified?'Lean verified this theorem':'No checked proof found'}</h3>{data.lemma&&<p>Selected lemma: <code>{data.lemma}</code></p>}{verified&&<p>Axiom audit: {data.axioms?.join(', ')||'No axioms reported'}</p>}{!verified&&<p>Try a specific lemma name or increase the Mathlib time budget. UNKNOWN is not a disproof.</p>}{data.attempts?.map((a,i)=><details key={i}><summary>{a.name} — {a.error.includes('timed out')?'Timed out':'Rejected'}</summary><pre>{a.error}</pre></details>)}</div>;}catch{return <pre>{output}</pre>;}
 }
 function Tree({node,level=0,rendered}:{node:ProofNode;level?:number;rendered?:Record<string,string>}){return <details className="tree" open={level<2||undefined}><summary><span className="rule">{node.rule}</span> <span title={node.formula}>{displayFormula(node.formula,rendered)}</span> {node.term&&<small> · {node.term}</small>}</summary>{node.children.map((child,i)=><Tree key={i} node={child} level={level+1} rendered={rendered}/>)}</details>;}
-function App(){
+type DocumentProps={
+  health:Health|null;
+  layout:Layout;
+  onResize:(side:Side,value:number)=>void;
+  onBusy:(busy:boolean)=>void;
+};
+
+function DocumentStudio({
+  health,layout,onResize,onBusy
+}:DocumentProps){
  const [problem,setProblem]=useState<Problem>(initial);
- const [preview,setPreview]=useState<RenderedFormula|null>(null);const [health,setHealth]=useState<Health|null>(null);const [job,setJob]=useState<Job|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [diagnostic,setDiagnostic]=useState('');const [validation,setValidation]=useState<'pending'|'valid'|'invalid'|'offline'>('pending');const [tab,setTab]=useState<'proof'|'output'|'certificate'>('proof');
- useEffect(()=>{let alive=true;const check=()=>api<Health>('health').then(v=>{if(alive)setHealth(v)}).catch(()=>{if(alive)setHealth(null)});void check();const timer=setInterval(check,5000);return()=>{alive=false;clearInterval(timer)}},[]);
+ const busyRef=useRef(false);
+ const [preview,setPreview]=useState<RenderedFormula|null>(null);const [job,setJob]=useState<Job|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [diagnostic,setDiagnostic]=useState('');const [validation,setValidation]=useState<'pending'|'valid'|'invalid'|'offline'>('pending');const [tab,setTab]=useState<'proof'|'output'|'certificate'>('proof');
+
  useEffect(()=>{const controller=new AbortController();setValidation('pending');setPreview(null);setDiagnostic('');if(!health){setValidation('offline');setDiagnostic('LOGOS API is offline. Check the Studio startup terminal.');return ()=>controller.abort();}if(!problem.goal.trim()){setValidation('invalid');return ()=>controller.abort();}const timer=setTimeout(()=>{void validate({...problem,premises:problem.premises.filter(v=>v.trim())},controller.signal).then(v=>{
   if(!controller.signal.aborted){
    setPreview(v.rendered);
@@ -49,13 +73,49 @@ function App(){
  }).catch(e=>{if(!controller.signal.aborted){setDiagnostic(e instanceof Error?e.message:String(e));setValidation(e instanceof ApiError&&e.status===422?'invalid':'offline');}});},300);return ()=>{clearTimeout(timer);controller.abort();};},[problem,health?.status]);
  function change<K extends keyof Problem>(key:K,value:Problem[K]){setValidation('pending');setProblem(p=>({...p,[key]:value}));setJob(null);setError('');}
  function choose(mode:Mode,goal='',premises:string[]=[]){setValidation('pending');setProblem(p=>({...p,mode,goal,premises,strategy:'symbolic',query:''}));setJob(null);setError('');}
- async function run(){setBusy(true);setJob(null);setError('');setTab('proof');try{const {id}=await submit({...problem,premises:problem.premises.filter(v=>v.trim())});for(;;){const current=await api<Job>('jobs/'+id);setJob(current);if(current.state==='done')break;await new Promise(resolve=>setTimeout(resolve,500));}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}}
+ async function run(){if(busyRef.current)return;busyRef.current=true;setBusy(true);onBusy(true);setJob(null);setError('');setTab('proof');try{const {id}=await submit({...problem,premises:problem.premises.filter(v=>v.trim())});for(;;){const current=await api<Job>('jobs/'+id);setJob(current);if(current.state==='done')break;await new Promise(resolve=>setTimeout(resolve,500));}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{busyRef.current=false;setBusy(false);onBusy(false);}}
  const result=job?.result;const certificate=result?.certificate;
  const [treeView,setTreeView]=useState<'gentzen'|'compact'>('gentzen');
  const [graphView,setGraphView]=useState(false);
- return <div className="shell"><header><div className="brand"><b>λ</b><div>LOGOS <span>STUDIO</span><small>NEURO-SYMBOLIC REASONING</small></div></div><div className="header-right"><span className={'dot '+(health?'green':'')}/>{health?'Local engine connected':'Connecting to engine'}<span className="version">v0.2.1</span></div></header>
- <div className="layout"><aside><p className="eyebrow">WORKSPACE</p>{modes.map(m=><button disabled={busy} key={m.id} className={'nav '+(problem.mode===m.id?'active':'')} onClick={()=>choose(m.id)}><span className="nav-icon">{m.id==='prop'?'⊢':m.id==='fol'?'∀':m.id==='mathlib'?'▤':'ℕ'}</span><span>{m.name}<small>{m.caption}</small></span></button>)}<p className="eyebrow spaced">EXAMPLE THEOREMS</p>{examples.map(e=><button disabled={busy} className="example" key={e.name} onClick={()=>choose(e.mode,e.goal,e.premises??[])}>{e.name}<span>↗</span></button>)}<div className="sidebar-foot">LOCAL WORKSPACE<br/><small>Proofs stay on this machine.</small></div></aside>
+ return <div
+  className={
+    'layout ide-layout'+
+    (!layout.explorer?' explorer-hidden':'')+
+    (!layout.inspector?' inspector-hidden':'')
+  }
+  style={{
+    '--left-panel':layout.left+'px',
+    '--right-panel':layout.right+'px'
+  } as CSSProperties}
+ >
+ <aside className="ide-explorer"><p className="eyebrow">WORKSPACE</p>{modes.map(m=><button disabled={busy} key={m.id} className={'nav '+(problem.mode===m.id?'active':'')} onClick={()=>choose(m.id)}><span className="nav-icon">{m.id==='prop'?'⊢':m.id==='fol'?'∀':m.id==='mathlib'?'▤':'ℕ'}</span><span>{m.name}<small>{m.caption}</small></span></button>)}<p className="eyebrow spaced">EXAMPLE THEOREMS</p>{examples.map(e=><button disabled={busy} className="example" key={e.name} onClick={()=>choose(e.mode,e.goal,e.premises??[])}>{e.name}<span>↗</span></button>)}<div className="sidebar-foot">LOCAL WORKSPACE<br/><small>Proofs stay on this machine.</small></div></aside>
+ <PanelSeparator
+   side="left"
+   value={layout.left}
+   visible={layout.explorer}
+   onResize={value=>onResize('left',value)}
+ />
  <main><div className="title"><div><p className="eyebrow">THEOREM STUDIO / {problem.mode.toUpperCase()}</p><h1>Construct a proof.</h1><p>Write a goal, choose a calculus, and let LOGOS search for a derivation.</p></div><button className="primary" disabled={busy||!health||validation!=='valid'} onClick={()=>void run()}>{busy?'Searching…':'▶  Prove theorem'}</button></div>
+ <WorkspacePanel
+    problem={problem}
+    busy={busy}
+    online={health?.status==='ok'}
+    valid={validation==='valid'}
+    currentJobId={job?.state==='done'&&!job.id.startsWith('archive-')
+      ?job.id:undefined}
+    onLoad={(saved,restored)=>{
+      if(busyRef.current)
+        throw new Error('Wait for the current proof search to finish.');
+
+      setProblem(saved);
+      setValidation('pending');
+      setPreview(null);
+      setDiagnostic('');
+      setError('');
+      setJob(restored??null);
+      setTab('proof');
+    }}
+  />
  <fieldset disabled={busy}><section className="card"><div className="card-head"><h2>Theorem goal</h2><span className="tag">INTELLIGENT MATH EDITOR</span></div><FormulaEditor mode={problem.mode} diagnostic={diagnostic.startsWith('Goal:')?diagnostic:''} readOnly={busy} value={problem.goal} onChange={v=>{if(!busy)change('goal',v)}}/>{validation==='valid'?<MathPreview formula={problem.goal} rendered={preview}/>:<div className="math muted">{validation==='pending'?'Checking mathematical syntax…':validation==='offline'?'Waiting for the LOGOS API.':'Preview unavailable until input is valid.'}</div>}{diagnostic&&<p role="alert" className="diagnostic">{diagnostic}</p>}<p className="syntax-hint">{problem.mode==='prop'?'Enter one conclusion; put assumptions below.':'Quantifiers: ∀ x y, R(x,y) · Arithmetic: 2+2=4, x*y=y*x. Enter one conclusion only.'}</p><div className="symbols">{['∀','∃','¬','∧','∨','→','↔','⊥','⊤'].map(s=><button key={s} onClick={()=>change('goal',problem.goal+s)}>{s}</button>)}</div></section>
  {['prop','fol'].includes(problem.mode)&&<section className="card premises"><div className="card-head"><h2>Premises <span className="count">{problem.premises.length}</span></h2><button className="ghost" onClick={()=>change('premises',[...problem.premises,''])} disabled={problem.premises.length>=32}>+ Add premise</button></div>{problem.premises.length===0&&<p className="muted">No assumptions. Search for an unconditional theorem.</p>}{problem.premises.map((p,i)=><div className="premise" key={i}><span>{i+1}</span><input aria-label={'Premise '+(i+1)} value={p} onChange={e=>change('premises',problem.premises.map((x,j)=>j===i?e.target.value:x))}/><button aria-label={'Remove premise '+(i+1)} onClick={()=>change('premises',problem.premises.filter((_,j)=>j!==i))}>×</button></div>)}</section>}</fieldset>
  <section className="card results"><div className="card-head"><h2>Derivation</h2><span className={'badge '+(result?.verified?'success':'')}>{result?.status??job?.state.toUpperCase()??(validation==='offline'?'API OFFLINE':validation==='invalid'&&problem.goal.trim()?'INVALID INPUT':'READY')}</span></div><div className="tabs">{(['proof','output','certificate'] as const).map(t=><button className={tab===t?'selected':''} key={t} onClick={()=>setTab(t)}>{t}</button>)}</div>{error&&<pre className="error" role="alert">{error}</pre>}{!result&&!error&&<div className="empty"><span>⊢</span><h3>{busy?'Exploring proof states':'No derivation yet'}</h3><p>{busy?'The engine is running in a separate process.':'Your verified proof will appear here.'}</p></div>}{result&&tab==='proof'&&<div className="proof">{result.verified&&certificate&&
@@ -120,6 +180,192 @@ function App(){
       />
   }
 </>} {problem.mode==='mathlib'?<LibraryResult output={result.output} verified={result.verified}/>:!certificate&&!result.source&&<pre>{result.output}</pre>}</div>}{result&&tab==='output'&&<pre>{result.output}</pre>}{result&&tab==='certificate'&&<pre>{certificate?JSON.stringify(certificate,null,2):result.source??'No proof artifact.'}</pre>}</section></main>
- <aside className="inspector"><p className="eyebrow">SEARCH INSPECTOR</p><fieldset disabled={busy}><label>Search strategy<select value={problem.strategy} disabled={problem.mode!=='prop'} onChange={e=>change('strategy',e.target.value as Strategy)}>{strategies.map(s=><option key={s} value={s} disabled={(s.startsWith('ann')&&!health?.ann)||(s.startsWith('rl')&&!health?.rl)}>{s}</option>)}</select></label>{(problem.mode==='prop'?(['depth','work','simulations','seed'] as const):problem.mode==='fol'?(['depth','work'] as const):problem.mode==='mathlib'?([] as const):(['work'] as const)).map(k=><label key={k}>{k==='work'?'Work budget':k}<input type="number" min={k==='depth'||k==='seed'?0:1} max={{depth:16,work:200000,simulations:1000,seed:4294967295}[k]} value={problem[k]} onChange={e=>change(k,Number(e.target.value))}/></label>)}{problem.mode==='mathlib'?<><label>Lemma name or search query<input value={problem.query} placeholder="e.g. Nat.prime_two" onChange={e=>change('query',e.target.value)}/></label><label>Candidate limit<input type="number" min={1} max={10} value={problem.candidates} onChange={e=>change('candidates',Number(e.target.value))}/></label><label>Time budget (seconds)<input type="number" min={30} max={180} value={problem.library_timeout} onChange={e=>change('library_timeout',Number(e.target.value))}/></label><p className="muted fine">Mathlib always checks proofs with Lean. Prime two uses a known lemma hint when the query is empty.</p></>:<label className="check"><input type="checkbox" checked={problem.lean} onChange={e=>change('lean',e.target.checked)}/> Also verify with Lean</label>}</fieldset><div className="divider"/><p className="eyebrow">VERIFICATION</p><div className="checkrow">Proof verified <b>{result?.verified?'YES':'—'}</b></div><div className="checkrow">Lean kernel <b>{result?.lean??'—'}</b></div><div className="checkrow">Job status <b>{job?.state??'idle'}</b></div>{result?.certificate&&<button className="download" onClick={()=>download('logos-proof.json',JSON.stringify(result.certificate,null,2),'application/json')}>↓ Export certificate</button>}{result?.source&&<button className="download" onClick={()=>download('LogosProof.lean',result.source??'','text/plain')}>↓ Export Lean source</button>}<div className="divider"/><p className="eyebrow">ENVIRONMENT</p>{([['ANN checkpoint',health?.ann],['RL checkpoint',health?.rl],['Lean executable',health?.lean],['Mathlib index',health?.mathlib_index]] as const).map(([label,ready])=><div className="checkrow" key={label}>{label}<span className={ready?'ok':'muted'}>{!health?'Unknown (offline)':ready?'Present':'Not detected'}</span></div>)}<p className="muted fine">Presence checks are not proof of toolchain health. Missing Mathlib index uses the demonstration index.</p></aside></div><footer><span><span className={'dot '+(health?'green':'')}/> {health?'LOCAL API ONLINE':'API OFFLINE'}</span><span>Classical logic · Independently checked proofs</span><span>LOGOS STUDIO / BLOCK 29</span></footer></div>
+ <PanelSeparator
+   side="right"
+   value={layout.right}
+   visible={layout.inspector}
+   onResize={value=>onResize('right',value)}
+ />
+ <aside className="inspector"><p className="eyebrow">SEARCH INSPECTOR</p><fieldset disabled={busy}><label>Search strategy<select value={problem.strategy} disabled={problem.mode!=='prop'} onChange={e=>change('strategy',e.target.value as Strategy)}>{strategies.map(s=><option key={s} value={s} disabled={(s.startsWith('ann')&&!health?.ann)||(s.startsWith('rl')&&!health?.rl)}>{s}</option>)}</select></label>{(problem.mode==='prop'?(['depth','work','simulations','seed'] as const):problem.mode==='fol'?(['depth','work'] as const):problem.mode==='mathlib'?([] as const):(['work'] as const)).map(k=><label key={k}>{k==='work'?'Work budget':k}<input type="number" min={k==='depth'||k==='seed'?0:1} max={{depth:16,work:200000,simulations:1000,seed:4294967295}[k]} value={problem[k]} onChange={e=>change(k,Number(e.target.value))}/></label>)}{problem.mode==='mathlib'?<><label>Lemma name or search query<input value={problem.query} placeholder="e.g. Nat.prime_two" onChange={e=>change('query',e.target.value)}/></label><label>Candidate limit<input type="number" min={1} max={10} value={problem.candidates} onChange={e=>change('candidates',Number(e.target.value))}/></label><label>Time budget (seconds)<input type="number" min={30} max={180} value={problem.library_timeout} onChange={e=>change('library_timeout',Number(e.target.value))}/></label><p className="muted fine">Mathlib always checks proofs with Lean. Prime two uses a known lemma hint when the query is empty.</p></>:<label className="check"><input type="checkbox" checked={problem.lean} onChange={e=>change('lean',e.target.checked)}/> Also verify with Lean</label>}</fieldset><div className="divider"/><p className="eyebrow">VERIFICATION</p><div className="checkrow">Proof verified <b>{result?.verified?'YES':'—'}</b></div><div className="checkrow">Lean kernel <b>{result?.lean??'—'}</b></div><div className="checkrow">Job status <b>{job?.state??'idle'}</b></div>{result?.certificate&&<button className="download" onClick={()=>download('logos-proof.json',JSON.stringify(result.certificate,null,2),'application/json')}>↓ Export certificate</button>}{result?.source&&<button className="download" onClick={()=>download('LogosProof.lean',result.source??'','text/plain')}>↓ Export Lean source</button>}<div className="divider"/><p className="eyebrow">ENVIRONMENT</p>{([['ANN checkpoint',health?.ann],['RL checkpoint',health?.rl],['Lean executable',health?.lean],['Mathlib index',health?.mathlib_index]] as const).map(([label,ready])=><div className="checkrow" key={label}>{label}<span className={ready?'ok':'muted'}>{!health?'Unknown (offline)':ready?'Present':'Not detected'}</span></div>)}<p className="muted fine">Presence checks are not proof of toolchain health. Missing Mathlib index uses the demonstration index.</p></aside></div>
 }
+
+function App(){
+
+  const [documents,setDocuments]=useState(INITIAL_DOCUMENTS);
+
+  const [health,setHealth]=useState<Health|null>(null);
+
+  const [busyDocuments,setBusyDocuments]=useState<
+    Record<number,boolean>
+  >({});
+
+  const [layout,setLayout]=useState<Layout>(()=>{
+    try{
+      return parseLayout(localStorage.getItem(LAYOUT_KEY));
+    }catch{
+      return {...DEFAULT_LAYOUT};
+    }
+  });
+
+ useEffect(()=>{let alive=true;const check=()=>api<Health>('health').then(v=>{if(alive)setHealth(v)}).catch(()=>{if(alive)setHealth(null)});void check();const timer=setInterval(check,5000);return()=>{alive=false;clearInterval(timer)}},[]);
+
+  useEffect(()=>{
+    try{
+      localStorage.setItem(LAYOUT_KEY,JSON.stringify(layout));
+    }catch{
+      // Storage restrictions must not prevent IDE usage.
+    }
+  },[layout]);
+
+  function resize(side:Side,value:number){
+    setLayout(previous=>({...previous,[side]:value}));
+  }
+
+  function close(id:number){
+
+    if(busyDocuments[id]||documents.ids.length===1)
+      return;
+
+    if(!window.confirm(
+      'Close this mathematical document? Unsaved work will be lost.'
+    ))
+      return;
+
+    setDocuments(previous=>closeDocument(previous,id));
+
+    setBusyDocuments(previous=>{
+      const next={...previous};
+      delete next[id];
+      return next;
+    });
+  }
+
+  return <div className="shell">
+
+    <header>
+
+      <div className="brand">
+        <b>λ</b>
+        <div>
+          LOGOS <span>STUDIO</span>
+          <small>NEURO-SYMBOLIC REASONING</small>
+        </div>
+      </div>
+
+      <div className="header-right">
+        <span className={'dot '+(health?'green':'')}/>
+
+        {health?'Local engine connected':'Connecting to engine'}
+
+        <span className="version">v0.3.0</span>
+      </div>
+
+    </header>
+
+    <div className="ide-toolbar">
+
+      <button
+        aria-pressed={layout.explorer}
+        onClick={()=>setLayout(p=>({
+          ...p,explorer:!p.explorer
+        }))}
+      >
+        {layout.explorer?'Hide explorer':'Show explorer'}
+      </button>
+
+      <button
+        aria-pressed={layout.inspector}
+        onClick={()=>setLayout(p=>({
+          ...p,inspector:!p.inspector
+        }))}
+      >
+        {layout.inspector?'Hide inspector':'Show inspector'}
+      </button>
+
+      <button onClick={()=>setLayout({...DEFAULT_LAYOUT})}>
+        Reset layout
+      </button>
+
+      <span className="muted">
+        {documents.ids.length}/{MAX_DOCUMENTS} documents
+      </span>
+
+    </div>
+
+    <nav className="document-tabs" aria-label="Mathematical documents">
+
+      {documents.ids.map(id=>
+        <div
+          key={id}
+          className={
+            'document-tab'+
+            (documents.active===id?' active':'')
+          }
+        >
+
+          <button
+            aria-pressed={documents.active===id}
+            onClick={()=>setDocuments(p=>selectDocument(p,id))}
+          >
+            Document {id}
+            {busyDocuments[id]?' · Searching':''}
+          </button>
+
+          <button
+            className="document-close"
+            aria-label={`Close Document ${id}`}
+            disabled={
+              documents.ids.length===1||
+              Boolean(busyDocuments[id])
+            }
+            onClick={()=>close(id)}
+          >
+            ×
+          </button>
+
+        </div>
+      )}
+
+      <button
+        className="new-document"
+        disabled={documents.ids.length>=MAX_DOCUMENTS}
+        onClick={()=>setDocuments(addDocument)}
+      >
+        + New document
+      </button>
+
+    </nav>
+
+    {documents.ids.map(id=>
+      <section
+        key={id}
+        className="document-pane"
+        data-document={id}
+        hidden={documents.active!==id}
+      >
+        <DocumentStudio
+          health={health}
+          layout={layout}
+          onResize={resize}
+          onBusy={busy=>setBusyDocuments(p=>({
+            ...p,[id]:busy
+          }))}
+        />
+      </section>
+    )}
+
+    <footer>
+      <span>
+        <span className={'dot '+(health?'green':'')}/>
+        {' '}{health?'LOCAL API ONLINE':'API OFFLINE'}
+      </span>
+
+      <span>Classical logic · Independently checked proofs</span>
+
+      <span>LOGOS STUDIO / BLOCK 31A</span>
+    </footer>
+
+  </div>;
+}
+
 createRoot(document.getElementById('root')!).render(<App/>);

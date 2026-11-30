@@ -485,3 +485,406 @@ test('visualizes verified arithmetic proof dependencies', async ({page})=>{
     page.getByTestId('gentzen-tree')
   ).toBeVisible();
 });
+
+
+test('persists mathematical projects across browser reloads', async ({page}) => {
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+
+  const workspace=page.locator('.workspace-card');
+
+  await workspace.locator('summary').click();
+
+  const status=workspace.getByRole('status');
+
+  const name='Logic research '+Date.now();
+
+  await workspace.getByLabel(
+    'New project name'
+  ).fill(name);
+
+  await workspace.getByRole('button',{
+    name:'Create project',
+    exact:true
+  }).click();
+
+  await expect(status).toHaveText(
+    'Project created.'
+  );
+
+  await workspace.getByLabel(
+    'Snapshot title'
+  ).fill('Modus ponens research');
+
+  await workspace.getByLabel(
+    'Research notes'
+  ).fill('Investigate implication elimination.');
+
+  await workspace.getByRole('button',{
+    name:'Save theorem snapshot',
+    exact:true
+  }).click();
+
+  await expect(status).toHaveText(
+    'Mathematical snapshot saved.'
+  );
+
+  await page.reload();
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await workspace.locator('summary').click();
+
+  await workspace.getByLabel(
+    'Research project'
+  ).selectOption({label:name});
+
+  await workspace.getByLabel(
+    'Search saved theorems'
+  ).fill('modus');
+
+  const load=workspace.getByRole('button',{
+    name:'Load Modus ponens research',
+    exact:true
+  });
+
+  await load.click();
+
+  await expect(status).toHaveText(
+    'Mathematical snapshot restored.'
+  );
+
+  await expect(
+    workspace.getByLabel('Research notes')
+  ).toHaveValue(
+    'Investigate implication elimination.'
+  );
+
+  await expect(
+    page.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label','Q');
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await expect(load).toBeEnabled();
+
+  await load.click();
+
+  await expect(
+    page.getByText('No derivation yet')
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toHaveCount(0);
+
+});
+
+
+test('archives and independently restores a historical proof', async ({page})=>{
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const workspace=page.locator('.workspace-card');
+
+  await workspace.locator('summary').first().click();
+
+  const name='Proof history '+Date.now();
+
+  await workspace.getByLabel(
+    'New project name'
+  ).fill(name);
+
+  await workspace.getByRole('button',{
+    name:'Create project',
+    exact:true
+  }).click();
+
+  await workspace.getByLabel(
+    'Snapshot title'
+  ).fill('Historical modus ponens');
+
+  await workspace.getByRole('button',{
+    name:'Save theorem snapshot',
+    exact:true
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await workspace.getByRole('button',{
+    name:'History Historical modus ponens',
+    exact:true
+  }).click();
+
+  const history=page.locator('.history-panel');
+
+  await history.getByRole('button',{
+    name:'Archive current attempt',
+    exact:true
+  }).click();
+
+  await expect(
+    history.getByRole('status')
+  ).toHaveText('Proof attempt archived.');
+
+  await page.reload();
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await workspace.locator('summary').first().click();
+
+  await workspace.getByLabel(
+    'Research project'
+  ).selectOption({label:name});
+
+  await workspace.getByRole('button',{
+    name:'History Historical modus ponens',
+    exact:true
+  }).click();
+
+  await history.getByRole('button',{
+    name:'Inspect attempt',
+    exact:true
+  }).click();
+
+  await expect(
+    history.getByText('Verified at archival: YES')
+  ).toBeVisible();
+
+  await history.getByRole('button',{
+    name:'Reverify and restore proof',
+    exact:true
+  }).click();
+
+  await expect(
+    history.getByRole('status')
+  ).toHaveText(
+    'Historical certificate independently reverified.',
+    {timeout:90000}
+  );
+
+  await expect(
+    page.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+});
+
+
+test('isolates mathematical proof results between documents', async ({page})=>{
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  const active=page.locator(
+    '.document-pane:not([hidden])'
+  );
+
+  await active.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const prove=active.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    active.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await page.getByRole('button',{
+    name:'+ New document',
+    exact:true
+  }).click();
+
+  await expect(active).toHaveAttribute(
+    'data-document','2'
+  );
+
+  await expect(
+    active.getByText('No derivation yet')
+  ).toBeVisible();
+
+  await active.getByRole('button',{
+    name:/Numerical addition/
+  }).click();
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    active.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await expect(
+    active.getByTestId('gentzen-tree')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Document 1',
+    exact:true
+  }).click();
+
+  await expect(
+    active.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label','Q');
+
+  await expect(
+    active.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Document 2',
+    exact:true
+  }).click();
+
+  await expect(
+    active.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label','2 + 2 = 4');
+
+  await expect(
+    active.getByTestId('gentzen-tree')
+  ).toBeVisible();
+
+  page.once('dialog',dialog=>dialog.accept());
+
+  await page.getByRole('button',{
+    name:'Close Document 2',
+    exact:true
+  }).click();
+
+  await expect(active).toHaveAttribute(
+    'data-document','1'
+  );
+
+  await expect(
+    active.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+
+});
+
+
+test('persists mathematical IDE layout preferences', async ({page})=>{
+
+  await page.setViewportSize({
+    width:1440,
+    height:900
+  });
+
+  await page.goto('/');
+
+  const explorer=page.getByRole('separator',{
+    name:'Resize explorer',
+    exact:true
+  });
+
+  await expect(explorer).toBeVisible();
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','236'
+  );
+
+  await explorer.press('ArrowRight');
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','252'
+  );
+
+  await page.getByRole('button',{
+    name:'Hide inspector',
+    exact:true
+  }).click();
+
+  await expect(
+    page.locator('.inspector')
+  ).toBeHidden();
+
+  await page.reload();
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','252'
+  );
+
+  await expect(
+    page.getByRole('button',{
+      name:'Show inspector',
+      exact:true
+    })
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Reset layout',
+    exact:true
+  }).click();
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','236'
+  );
+
+  await expect(
+    page.locator('.inspector')
+  ).toBeVisible();
+
+});

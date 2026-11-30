@@ -1,3 +1,6 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { defineConfig } from '@playwright/test';
 
@@ -10,6 +13,11 @@ with socket.socket() as api, socket.socket() as ui:
 `], { encoding: 'utf8' }).trim();
 
 process.env.LOGOS_E2E_PORTS = ports;
+
+const workspaceDB = join(
+  mkdtempSync(join(tmpdir(), 'logos-e2e-')),
+  'workspace.sqlite3'
+);
 
 const [apiPort, uiPort] = ports.split(' ').map(Number);
 const apiURL = `http://127.0.0.1:${apiPort}`;
@@ -26,7 +34,11 @@ export default defineConfig({
   webServer: [
     {
       command: `cd .. && python -m uvicorn logos.api.app:app --host 127.0.0.1 --port ${apiPort}`,
-      env: { LOGOS_STUDIO_PORT: String(uiPort) },
+      env: {
+        LOGOS_STUDIO_PORT: String(uiPort),
+        LOGOS_WORKSPACE_URL: '',
+        LOGOS_WORKSPACE_DB: workspaceDB
+      },
       url: `${apiURL}/api/health`,
       reuseExistingServer: false,
       timeout: 120000,

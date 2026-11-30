@@ -4,6 +4,7 @@ import os
 import signal
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -112,22 +113,47 @@ class Jobs:
                 oldest = next(k for k, r in self.records.items() if r['state'] == 'done')
                 del self.records[oldest]
             job = uuid4().hex
-            self.records[job] = {'id': job, 'state': 'queued', 'result': None}
+            self.records[job] = {
+                'id': job,
+                'state': 'queued',
+                'result': None,
+                'request': request,
+                'duration_ms': None,
+            }
             self.pool.submit(self.run, job, request)
         return job
 
     def run(self, job, request):
         with self.lock:
             self.records[job]['state'] = 'running'
+        started = time.monotonic()
         try:
             result = solve(request)
         except (ValueError, OSError, RuntimeError, RecursionError) as exc:
             result = {'status': 'ERROR', 'output': str(exc), 'verified': False,
                       'lean': 'NOT_RUN', 'certificate': None, 'source': None}
         with self.lock:
-            self.records[job].update(state='done', result=result)
+            self.records[job].update(
+                state='done',
+                result=result,
+                duration_ms=int((time.monotonic() - started) * 1000)
+            )
 
     def get(self, job):
         with self.lock:
             record = self.records.get(job)
-            return dict(record) if record else None
+            return {
+                key: record[key]
+                for key in ('id', 'state', 'result')
+            } if record else None
+
+    def completed(self, job):
+        """Internal archival interface; never accepts client-owned results."""
+        with self.lock:
+            record = self.records.get(job)
+            if record is None or record['state'] != 'done':
+                return None
+            return {
+                key: record[key]
+                for key in ('request', 'result', 'duration_ms')
+            }
