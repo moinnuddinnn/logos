@@ -19,6 +19,7 @@ from logos.logic.render import render_formula
 app = FastAPI(title='LOGOS Studio API', version=__version__)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 jobs = Jobs()
+app.state.jobs = jobs
 app.include_router(workspace_router)
 
 

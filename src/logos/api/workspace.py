@@ -2,10 +2,12 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from logos.api.problem import Problem
+from logos.api.reverify import reverify
+from logos.storage import history
 from logos.storage.repository import MissingRecord, Workspace, workspace_store
 
 router = APIRouter(prefix='/api/workspace')
@@ -142,3 +144,85 @@ def delete_snapshot(
 
     except MissingRecord as exc:
         raise HTTPException(404, str(exc)) from exc
+
+
+
+class ArchiveRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+
+    job_id: str = Field(pattern=r'^[0-9a-f]{32}$')
+
+
+ATTEMPTS = '/projects/{project_id}/snapshots/{snapshot_id}/attempts'
+
+
+def history_call(function, *args):
+    try:
+        return function(*args)
+
+    except MissingRecord as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+    except history.HistoryConflict as exc:
+        raise HTTPException(409, str(exc)) from exc
+
+
+@router.get(ATTEMPTS)
+def list_attempts(
+    project_id: str,
+    snapshot_id: str,
+    store: Store,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=50),
+):
+    return history_call(
+        history.listing,
+        store, project_id, snapshot_id, offset, limit
+    )
+
+
+@router.post(ATTEMPTS, status_code=201)
+def archive_attempt(
+    project_id: str,
+    snapshot_id: str,
+    payload: ArchiveRequest,
+    request: Request,
+    store: Store
+):
+    completed = request.app.state.jobs.completed(
+        payload.job_id
+    )
+
+    return history_call(
+        history.archive,
+        store, project_id, snapshot_id,
+        payload.job_id, completed
+    )
+
+
+@router.get(ATTEMPTS + '/{job_id}')
+def attempt_detail(
+    project_id: str,
+    snapshot_id: str,
+    job_id: str,
+    store: Store
+):
+    return history_call(
+        history.detail,
+        store, project_id, snapshot_id, job_id
+    )
+
+
+@router.post(ATTEMPTS + '/{job_id}/reverify')
+def reverify_attempt(
+    project_id: str,
+    snapshot_id: str,
+    job_id: str,
+    store: Store
+):
+    attempt = history_call(
+        history.detail,
+        store, project_id, snapshot_id, job_id
+    )
+
+    return history_call(reverify, attempt)
