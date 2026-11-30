@@ -335,3 +335,153 @@ test('explores verified Gentzen inference trees', async ({page})=>{
     })
   ).toBeVisible();
 });
+
+
+test('explores a verified propositional dependency graph', async ({page})=>{
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await page.getByRole('button',{
+    name:'Graph view',exact:true
+  }).click();
+
+  const canvas=page.getByTestId(
+    'proof-graph-canvas'
+  );
+
+  await expect(canvas).toBeVisible();
+
+  await expect(
+    canvas.locator('.react-flow__node').first()
+  ).toBeVisible();
+
+  await expect(
+    canvas.locator('.react-flow__edge').first()
+  ).toBeVisible();
+
+  await expect(
+    page.getByTestId('graph-formula')
+  ).toHaveText('Q');
+
+  await page.getByLabel(
+    'Inspect graph node'
+  ).selectOption('L1');
+
+  await expect(
+    page.getByTestId('graph-selected')
+  ).toContainText('Node L1');
+
+  await page.getByRole('checkbox',{
+    name:'Highlight dependencies'
+  }).check();
+
+  await expect(
+    page.getByText(
+      '1 highlighted node(s), including the selected occurrence.'
+    )
+  ).toBeVisible();
+
+  const pending=page.waitForEvent('download');
+
+  await page.getByRole('button',{
+    name:'Export graph JSON'
+  }).click();
+
+  expect(
+    (await pending).suggestedFilename()
+  ).toBe('logos-proof-graph.json');
+
+  await page.getByRole('button',{
+    name:'Derivation view',exact:true
+  }).click();
+
+  await expect(
+    page.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+});
+
+
+test('visualizes verified arithmetic proof dependencies', async ({page})=>{
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Numerical addition/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await page.getByRole('button',{
+    name:'Graph view',exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('proof-graph-canvas')
+  ).toBeVisible();
+
+  await expect(
+    page.getByTestId('graph-formula')
+  ).toHaveText('2 + 2 = 4');
+
+  await page.getByLabel(
+    'Inspect graph node'
+  ).selectOption('T1.1');
+
+  await expect(
+    page.getByTestId('graph-selected')
+  ).toContainText('Node T1.1');
+
+  await page.getByRole('button',{
+    name:'Select goal',exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('graph-selected')
+  ).toContainText('Node T1 ·');
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Derivation view',exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('gentzen-tree')
+  ).toBeVisible();
+});
