@@ -719,3 +719,172 @@ test('archives and independently restores a historical proof', async ({page})=>{
     })
   ).toBeVisible();
 });
+
+
+test('isolates mathematical proof results between documents', async ({page})=>{
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  const active=page.locator(
+    '.document-pane:not([hidden])'
+  );
+
+  await active.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const prove=active.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    active.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await page.getByRole('button',{
+    name:'+ New document',
+    exact:true
+  }).click();
+
+  await expect(active).toHaveAttribute(
+    'data-document','2'
+  );
+
+  await expect(
+    active.getByText('No derivation yet')
+  ).toBeVisible();
+
+  await active.getByRole('button',{
+    name:/Numerical addition/
+  }).click();
+
+  await expect(prove).toBeEnabled();
+
+  await prove.click();
+
+  await expect(
+    active.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await expect(
+    active.getByTestId('gentzen-tree')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Document 1',
+    exact:true
+  }).click();
+
+  await expect(
+    active.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label','Q');
+
+  await expect(
+    active.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Document 2',
+    exact:true
+  }).click();
+
+  await expect(
+    active.getByTestId('math-preview')
+  ).toHaveAttribute('aria-label','2 + 2 = 4');
+
+  await expect(
+    active.getByTestId('gentzen-tree')
+  ).toBeVisible();
+
+  page.once('dialog',dialog=>dialog.accept());
+
+  await page.getByRole('button',{
+    name:'Close Document 2',
+    exact:true
+  }).click();
+
+  await expect(active).toHaveAttribute(
+    'data-document','1'
+  );
+
+  await expect(
+    active.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+
+});
+
+
+test('persists mathematical IDE layout preferences', async ({page})=>{
+
+  await page.setViewportSize({
+    width:1440,
+    height:900
+  });
+
+  await page.goto('/');
+
+  const explorer=page.getByRole('separator',{
+    name:'Resize explorer',
+    exact:true
+  });
+
+  await expect(explorer).toBeVisible();
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','236'
+  );
+
+  await explorer.press('ArrowRight');
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','252'
+  );
+
+  await page.getByRole('button',{
+    name:'Hide inspector',
+    exact:true
+  }).click();
+
+  await expect(
+    page.locator('.inspector')
+  ).toBeHidden();
+
+  await page.reload();
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','252'
+  );
+
+  await expect(
+    page.getByRole('button',{
+      name:'Show inspector',
+      exact:true
+    })
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Reset layout',
+    exact:true
+  }).click();
+
+  await expect(explorer).toHaveAttribute(
+    'aria-valuenow','236'
+  );
+
+  await expect(
+    page.locator('.inspector')
+  ).toBeVisible();
+
+});
