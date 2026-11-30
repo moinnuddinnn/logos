@@ -17,7 +17,7 @@ test('proves and exports a theorem using the real local API', async ({page})=>{
  await page.getByRole('button',{name:/Modus ponens/}).click();
  await page.getByRole('button',{name:/Prove theorem/}).click();
  await expect(page.getByText('PROVED',{exact:true})).toBeVisible({timeout:90000});
- await expect(page.getByText(/imp_elim/)).toBeVisible();
+ await expect(page.getByText('→E',{exact:true})).toBeVisible();
  const pending=page.waitForEvent('download');
  await page.getByRole('button',{name:/Export certificate/}).click();
  expect((await pending).suggestedFilename()).toBe('logos-proof.json');
