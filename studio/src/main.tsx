@@ -257,7 +257,7 @@ function App(){
 
         {health?'Local engine connected':'Connecting to engine'}
 
-        <span className="version">v0.2.1</span>
+        <span className="version">v0.3.0</span>
       </div>
 
     </header>
