@@ -28,9 +28,18 @@ def run_source(source, timeout=60):
         return invoke(['lake', 'env', 'lean', str(path)], timeout)
 
 
-def extraction_source(prefix, limit):
+def extraction_source(prefix, limit, *, names=()):
     if not NAME.fullmatch(prefix) or not 1 <= limit <= 50000:
         raise LibraryError('Invalid namespace or extraction limit')
+    condition = f'name.startsWith "{prefix}."'
+    if names:
+        if any(
+            not NAME.fullmatch(name) or not name.startswith(prefix + '.')
+            for name in names
+        ):
+            raise LibraryError('Invalid targeted declaration name')
+        matches = ' || '.join(f'name == "{name}"' for name in names)
+        condition += f' && ({matches})'
     return f'''import Mathlib
 open Lean Elab Command
 set_option maxHeartbeats 0
@@ -40,7 +49,7 @@ run_cmd liftTermElabM do
   for (n, info) in env.constants.toList do
     if count >= {limit} then break
     let name := n.toString
-    if name.startsWith "{prefix}." then
+    if {condition} then
       if let .thmInfo thm := info then
         let fmt ← Meta.ppExpr thm.type
         let row := Json.mkObj [("name", toJson name), ("statement", toJson fmt.pretty)]
@@ -49,8 +58,8 @@ run_cmd liftTermElabM do
 '''
 
 
-def extract(prefix='Nat', limit=5000, timeout=300):
-    output = run_source(extraction_source(prefix, limit), timeout)
+def extract(prefix='Nat', limit=5000, timeout=300, *, names=()):
+    output = run_source(extraction_source(prefix, limit, names=names), timeout)
     rows = []
     for line in output.splitlines():
         if line.startswith('LOGOS_ROW '):

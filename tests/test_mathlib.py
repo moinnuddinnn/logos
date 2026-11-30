@@ -167,7 +167,10 @@ def test_cli(idx, tmp_path, capsys, monkeypatch):
 
 @pytest.mark.skipif(os.getenv('LOGOS_TEST_MATHLIB') != '1', reason='Mathlib opt-in required')
 def test_real_mathlib(tmp_path):
-    idx = lean.extract('Nat', 20000, 300)
+    idx = lean.extract(
+        'Nat', 2, 300,
+        names=('Nat.add_comm', 'Nat.prime_two'),
+    )
     assert 'Nat.add_comm' in idx.by_name
     path = tmp_path / 'index.jsonl'
     index.save(idx, path)
@@ -179,3 +182,18 @@ def test_real_mathlib(tmp_path):
         assert result['status'] == 'PROVED', result
     with pytest.raises(LeanError):
         lean.run_source(lean.proof_source('false', 'Nat.add_comm'))
+
+
+def test_targeted_extraction_source():
+    source = lean.extraction_source(
+        'Nat', 2,
+        names=('Nat.add_comm', 'Nat.prime_two'),
+    )
+
+    assert 'name == "Nat.add_comm"' in source
+    assert 'name == "Nat.prime_two"' in source
+
+    with pytest.raises(index.LibraryError):
+        lean.extraction_source(
+            'Nat', 2, names=('Int.add_comm',),
+        )

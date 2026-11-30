@@ -17,7 +17,7 @@ test('proves and exports a theorem using the real local API', async ({page})=>{
  await page.getByRole('button',{name:/Modus ponens/}).click();
  await page.getByRole('button',{name:/Prove theorem/}).click();
  await expect(page.getByText('PROVED',{exact:true})).toBeVisible({timeout:90000});
- await expect(page.getByText(/imp_elim/)).toBeVisible();
+ await expect(page.getByText('→E',{exact:true})).toBeVisible();
  const pending=page.waitForEvent('download');
  await page.getByRole('button',{name:/Export certificate/}).click();
  expect((await pending).suggestedFilename()).toBe('logos-proof.json');
@@ -97,6 +97,10 @@ test('renders arithmetic using mathematical AST notation', async ({page}) => {
     page.getByText('PROVED', {exact:true})
   ).toBeVisible({timeout:90000});
 
+  await page.getByRole('button',{
+    name:'Compact view',exact:true
+  }).click();
+
   await expect(
     page.locator('.tree > summary').first()
   ).toContainText('2 + 2 = 4');
@@ -115,4 +119,369 @@ test('renders arithmetic using mathematical AST notation', async ({page}) => {
     'aria-label',
     '∀ x, ∀ y, x + y = y + x'
   );
+});
+
+
+test('completes a mathematical quantifier snippet', async ({page}) => {
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button', {
+    name:/Quantified commutativity/
+  }).click();
+
+  await page.locator('.monaco-editor .view-lines').click();
+
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('for');
+  await page.keyboard.press('Control+Space');
+
+  const completion=page.locator(
+    '.suggest-widget.visible .monaco-list-row'
+  ).filter({
+    hasText:'forall'
+  });
+
+  await expect(completion).toBeVisible();
+
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+
+  await expect(
+    page.getByTestId('math-preview')
+  ).toHaveAttribute(
+    'aria-label',
+    '∀ x, P(x)'
+  );
+
+  await expect(
+    page.getByRole('button',{name:/Prove theorem/})
+  ).toBeEnabled();
+});
+
+
+test('visualizes verified Fitch subproofs and inference dependencies', async ({page}) => {
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Conjunction commutativity/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  const proof=page.getByRole('table',{
+    name:'Fitch natural deduction'
+  });
+
+  await expect(proof).toBeVisible();
+
+  await expect(
+    proof.locator('.fitch-rail.opens').first()
+  ).toBeVisible();
+
+  await expect(
+    proof.locator('.fitch-rail.closes').first()
+  ).toBeVisible();
+
+  const introduction=proof.locator(
+    '.fitch-row[data-rule="imp_intro"]'
+  ).last();
+
+  await expect(introduction).toBeVisible();
+
+  const block=introduction.getByRole('button',{
+    name:/Subproof/
+  }).first();
+
+  await block.click();
+
+  await expect(
+    proof.locator('.fitch-row.highlighted').first()
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Clear selection'
+  }).click();
+
+  await expect(
+    proof.locator('.fitch-row.highlighted')
+  ).toHaveCount(0);
+
+  await introduction.getByRole('button',{
+    name:'→I',
+    exact:true
+  }).click();
+
+  await expect(
+    page.getByText(
+      'Discharge an assumption to introduce an implication.'
+    )
+  ).toBeVisible();
+
+  const pending=page.waitForEvent('download');
+
+  await page.getByRole('button',{
+    name:'Export Fitch proof'
+  }).click();
+
+  expect(
+    (await pending).suggestedFilename()
+  ).toBe('logos-fitch-proof.txt');
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+});
+
+
+test('explores verified Gentzen inference trees', async ({page})=>{
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Numerical addition/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  const tree=page.getByTestId('gentzen-tree');
+
+  await expect(tree).toBeVisible();
+
+  await expect(
+    tree.locator(
+      '[data-node="1"] > .gentzen-conclusion .gentzen-formula'
+    )
+  ).toHaveText('2 + 2 = 4');
+
+  await expect(
+    tree.locator('.inference-bar').first()
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Select proof node 1.1',
+    exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('gentzen-selected')
+  ).toContainText('Node 1.1 ·');
+
+  await page.getByRole('button',{
+    name:'Focus selected subtree'
+  }).click();
+
+  await expect(
+    tree.locator('[data-node="1.1"]')
+  ).toBeVisible();
+
+  await expect(
+    tree.locator('[data-node="1"]')
+  ).toHaveCount(0);
+
+  await page.getByRole('button',{
+    name:'Parent',exact:true
+  }).click();
+
+  await expect(
+    tree.locator('[data-node="1"]')
+  ).toBeVisible();
+
+  await page.getByLabel('Display depth').selectOption('3');
+
+  const pending=page.waitForEvent('download');
+
+  await page.getByRole('button',{
+    name:'Export proof tree'
+  }).click();
+
+  expect(
+    (await pending).suggestedFilename()
+  ).toBe('logos-proof-tree.txt');
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+});
+
+
+test('explores a verified propositional dependency graph', async ({page})=>{
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Modus ponens/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await page.getByRole('button',{
+    name:'Graph view',exact:true
+  }).click();
+
+  const canvas=page.getByTestId(
+    'proof-graph-canvas'
+  );
+
+  await expect(canvas).toBeVisible();
+
+  await expect(
+    canvas.locator('.react-flow__node').first()
+  ).toBeVisible();
+
+  await expect(
+    canvas.locator('.react-flow__edge').first()
+  ).toBeVisible();
+
+  await expect(
+    page.getByTestId('graph-formula')
+  ).toHaveText('Q');
+
+  await page.getByLabel(
+    'Inspect graph node'
+  ).selectOption('L1');
+
+  await expect(
+    page.getByTestId('graph-selected')
+  ).toContainText('Node L1');
+
+  await page.getByRole('checkbox',{
+    name:'Highlight dependencies'
+  }).check();
+
+  await expect(
+    page.getByText(
+      '1 highlighted node(s), including the selected occurrence.'
+    )
+  ).toBeVisible();
+
+  const pending=page.waitForEvent('download');
+
+  await page.getByRole('button',{
+    name:'Export graph JSON'
+  }).click();
+
+  expect(
+    (await pending).suggestedFilename()
+  ).toBe('logos-proof-graph.json');
+
+  await page.getByRole('button',{
+    name:'Derivation view',exact:true
+  }).click();
+
+  await expect(
+    page.getByRole('table',{
+      name:'Fitch natural deduction'
+    })
+  ).toBeVisible();
+});
+
+
+test('visualizes verified arithmetic proof dependencies', async ({page})=>{
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Numerical addition/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  await page.getByRole('button',{
+    name:'Graph view',exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('proof-graph-canvas')
+  ).toBeVisible();
+
+  await expect(
+    page.getByTestId('graph-formula')
+  ).toHaveText('2 + 2 = 4');
+
+  await page.getByLabel(
+    'Inspect graph node'
+  ).selectOption('T1.1');
+
+  await expect(
+    page.getByTestId('graph-selected')
+  ).toContainText('Node T1.1');
+
+  await page.getByRole('button',{
+    name:'Select goal',exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('graph-selected')
+  ).toContainText('Node T1 ·');
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Derivation view',exact:true
+  }).click();
+
+  await expect(
+    page.getByTestId('gentzen-tree')
+  ).toBeVisible();
 });

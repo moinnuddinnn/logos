@@ -10,12 +10,13 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
+from logos import __version__
 from logos.api.jobs import Jobs, QueueFull
 from logos.logic.render import render_formula
 from logos.parser import parse
 from logos.parser.first_order import parse_formula
 
-app = FastAPI(title='LOGOS Studio API', version='0.1.2')
+app = FastAPI(title='LOGOS Studio API', version=__version__)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 jobs = Jobs()
 
@@ -70,6 +71,18 @@ class Problem(BaseModel):
                 message = str(exc)
                 if self.mode != 'prop' and "Expected '.'" in message:
                     message += "; use forall x. P(x) or exists x. P(x)"
+                elif "Duplicate binder" in message:
+                    message += "; use distinct names, such as forall x y, R(x,y)"
+                elif "Numeral limit" in message:
+                    message += "; individual natural-number literals must be between 0 and 60"
+                elif "Arithmetic term requires an equality" in message:
+                    message += "; enter an equality, such as 2 + 2 = 4"
+                elif "Unexpected character ':'" in message and self.mode != 'prop':
+                    message += "; typed quantifiers are not supported; use forall x, P(x)"
+                elif "Unexpected character '/'" in message and self.mode != 'prop':
+                    message += "; infix division is not supported"
+                    if self.mode == 'mathlib':
+                        message += "; use div(x,y) for natural-number division"
                 elif "Unexpected" in message:
                     message += "; enter one formula per field, with assumptions in Premises"
                 raise ValueError(f"{label}: {message}") from exc

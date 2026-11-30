@@ -224,3 +224,22 @@ def test_proof_rendering_sidecar():
     assert 'succ(' in certificate['goal']
 
     assert result['rendered'][certificate['proof']['formula']] == '2 + 2 = 4'
+
+
+@pytest.mark.parametrize(('mode', 'goal', 'hint'), [
+    ('fol', '∀ x x, P(x)', 'use distinct names'),
+    ('pa', '1000=1000', 'between 0 and 60'),
+    ('pa', '2+2', 'enter an equality'),
+    ('pa', 'forall x : Nat, x=x', 'typed quantifiers are not supported'),
+    ('pa', '1/2=0', 'infix division is not supported'),
+    ('mathlib', '1/2=0', 'use div(x,y)'),
+])
+def test_intelligent_mathematical_diagnostics(mode, goal, hint):
+    with TestClient(app) as client:
+        response = client.post(
+            '/api/preview',
+            json={'mode': mode, 'goal': goal},
+        )
+
+    assert response.status_code == 422
+    assert hint in response.json()['detail'][0]['msg']
