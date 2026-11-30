@@ -157,3 +157,92 @@ test('completes a mathematical quantifier snippet', async ({page}) => {
     page.getByRole('button',{name:/Prove theorem/})
   ).toBeEnabled();
 });
+
+
+test('visualizes verified Fitch subproofs and inference dependencies', async ({page}) => {
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Local engine connected')
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:/Conjunction commutativity/
+  }).click();
+
+  const prove=page.getByRole('button',{
+    name:/Prove theorem/
+  });
+
+  await expect(prove).toBeEnabled();
+  await prove.click();
+
+  await expect(
+    page.getByText('PROVED',{exact:true})
+  ).toBeVisible({timeout:90000});
+
+  const proof=page.getByRole('table',{
+    name:'Fitch natural deduction'
+  });
+
+  await expect(proof).toBeVisible();
+
+  await expect(
+    proof.locator('.fitch-rail.opens').first()
+  ).toBeVisible();
+
+  await expect(
+    proof.locator('.fitch-rail.closes').first()
+  ).toBeVisible();
+
+  const introduction=proof.locator(
+    '.fitch-row[data-rule="imp_intro"]'
+  ).last();
+
+  await expect(introduction).toBeVisible();
+
+  const block=introduction.getByRole('button',{
+    name:/Subproof/
+  }).first();
+
+  await block.click();
+
+  await expect(
+    proof.locator('.fitch-row.highlighted').first()
+  ).toBeVisible();
+
+  await page.getByRole('button',{
+    name:'Clear selection'
+  }).click();
+
+  await expect(
+    proof.locator('.fitch-row.highlighted')
+  ).toHaveCount(0);
+
+  await introduction.getByRole('button',{
+    name:'→I',
+    exact:true
+  }).click();
+
+  await expect(
+    page.getByText(
+      'Discharge an assumption to introduce an implication.'
+    )
+  ).toBeVisible();
+
+  const pending=page.waitForEvent('download');
+
+  await page.getByRole('button',{
+    name:'Export Fitch proof'
+  }).click();
+
+  expect(
+    (await pending).suggestedFilename()
+  ).toBe('logos-fitch-proof.txt');
+
+  await expect(
+    page.getByRole('button',{
+      name:/Export certificate/
+    })
+  ).toBeVisible();
+});
