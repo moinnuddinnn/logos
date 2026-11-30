@@ -3,19 +3,34 @@ import os
 import shutil
 from pathlib import Path
 
+from alembic.util.exc import CommandError
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
 from logos import __version__
 from logos.api.jobs import Jobs, QueueFull
 from logos.api.problem import Problem
+from logos.api.workspace import router as workspace_router
 from logos.logic.render import render_formula
 
 app = FastAPI(title='LOGOS Studio API', version=__version__)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
 jobs = Jobs()
+app.include_router(workspace_router)
+
+
+@app.exception_handler(SQLAlchemyError)
+@app.exception_handler(CommandError)
+async def database_error(_request: Request, _exc: Exception):
+    return JSONResponse(
+        {'detail': 'Workspace database unavailable. Check local storage and migrations.'},
+        status_code=503
+    )
+
+
 
 
 @app.middleware('http')
