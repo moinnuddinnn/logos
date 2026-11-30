@@ -102,3 +102,59 @@ def test_search_and_isolation(tmp_path):
         store.get(p, a['id'])
 
     store.close()
+
+
+def test_proof_history_migration_preserves_snapshots(tmp_path):
+
+    from pathlib import Path
+
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import inspect
+
+    from logos.storage import repository
+
+    path = tmp_path / 'migration.sqlite3'
+
+    store = Workspace(path)
+
+    project = store.create_project('Logic')
+
+    saved = store.save(
+        project['id'],
+        'Identity',
+        'Existing research',
+        {'goal': 'P -> P'}
+    )
+
+    config = Config()
+
+    config.set_main_option(
+        'script_location',
+        str(
+            Path(repository.__file__).with_name('migrations')
+        ).replace('%', '%%')
+    )
+
+    # Only this isolated test database is downgraded.
+    with store.engine.begin() as connection:
+        config.attributes['connection'] = connection
+        command.downgrade(config, '0001_workspace')
+
+    assert 'proof_attempts' not in inspect(
+        store.engine
+    ).get_table_names()
+
+    store.close()
+
+    store = Workspace(path)
+
+    assert store.get(
+        project['id'], saved['id']
+    ) == saved
+
+    assert 'proof_attempts' in inspect(
+        store.engine
+    ).get_table_names()
+
+    store.close()
