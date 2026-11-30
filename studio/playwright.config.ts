@@ -36,6 +36,7 @@ export default defineConfig({
       command: `cd .. && python -m uvicorn logos.api.app:app --host 127.0.0.1 --port ${apiPort}`,
       env: {
         LOGOS_STUDIO_PORT: String(uiPort),
+        LOGOS_WORKSPACE_URL: '',
         LOGOS_WORKSPACE_DB: workspaceDB
       },
       url: `${apiURL}/api/health`,
