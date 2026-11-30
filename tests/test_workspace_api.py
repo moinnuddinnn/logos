@@ -412,3 +412,55 @@ def test_http_project_portability(client):
 
     assert checked.status_code == 200, checked.text
     assert checked.json()['job']['result']['verified']
+
+
+def test_http_import_rejects_invalid_archives(client):
+    before = client.get(BASE).json()
+
+    for payload in [
+        b'not JSON',
+        b'{"format":"unknown"}',
+        b'{"format":"logos-project-v1","format":"duplicate"}'
+    ]:
+        response = client.post(
+            f'{BASE}/import',
+            content=payload,
+            headers={'Content-Type': 'application/json'}
+        )
+
+        assert response.status_code == 422
+
+    assert client.get(BASE).json() == before
+
+
+def test_http_import_resource_limits(client, monkeypatch):
+    from logos.storage import portability
+
+    monkeypatch.setattr(portability, 'MAX_BYTES', 32)
+
+    response = client.post(
+        f'{BASE}/import',
+        content=iter([b'x' * 16, b'x' * 17]),
+        headers={'Content-Type': 'application/json'}
+    )
+
+    assert response.status_code == 413
+    assert client.get(BASE).json()['items'] == []
+
+
+def test_http_portability_origin_and_content_type(client):
+    assert client.post(
+        f'{BASE}/import',
+        content=b'{}',
+        headers={'Content-Type': 'text/plain'}
+    ).status_code == 415
+
+    assert client.post(
+        f'{BASE}/import',
+        json={},
+        headers={'Origin': 'https://untrusted.example'}
+    ).status_code == 403
+
+    assert client.get(
+        f'{BASE}/missing/export'
+    ).status_code == 404
