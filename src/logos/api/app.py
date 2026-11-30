@@ -15,6 +15,7 @@ from logos.api.jobs import Jobs, QueueFull
 from logos.api.problem import Problem
 from logos.api.workspace import router as workspace_router
 from logos.logic.render import render_formula
+from logos.storage.repository import WorkspaceConfigurationError
 
 app = FastAPI(title='LOGOS Studio API', version=__version__)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost', 'testserver'])
@@ -23,6 +24,7 @@ app.state.jobs = jobs
 app.include_router(workspace_router)
 
 
+@app.exception_handler(WorkspaceConfigurationError)
 @app.exception_handler(SQLAlchemyError)
 @app.exception_handler(CommandError)
 async def database_error(_request: Request, _exc: Exception):

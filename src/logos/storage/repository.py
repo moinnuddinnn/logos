@@ -10,9 +10,14 @@ from uuid import uuid4
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import URL, create_engine, event, select
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from logos.storage.models import Project, Snapshot
+
+
+class WorkspaceConfigurationError(ValueError):
+    pass
 
 
 class MissingRecord(ValueError):
@@ -44,25 +49,48 @@ def snapshot_data(row):
 
 class Workspace:
 
-    def __init__(self, path):
+    def __init__(self, path=None, *, database_url=None):
 
-        path = Path(path).expanduser().resolve()
+        if database_url is not None:
 
-        path.parent.mkdir(
-            parents=True,
-            exist_ok=True
-        )
+            if path is not None:
+                raise WorkspaceConfigurationError(
+                    'Configure either a SQLite path or PostgreSQL URL'
+                )
 
-        self.engine = create_engine(
-            URL.create('sqlite', database=str(path)),
-            connect_args={'timeout': 10}
-        )
+            url = make_url(database_url)
 
-        @event.listens_for(self.engine, 'connect')
-        def enable_foreign_keys(connection, _record):
-            cursor = connection.cursor()
-            cursor.execute('PRAGMA foreign_keys=ON')
-            cursor.close()
+            if url.drivername != 'postgresql+psycopg':
+                raise WorkspaceConfigurationError(
+                    'PostgreSQL requires the postgresql+psycopg driver'
+                )
+
+            self.engine = create_engine(
+                url,
+                pool_pre_ping=True,
+                connect_args={'connect_timeout': 10}
+            )
+
+        else:
+
+            if path is None:
+                raise WorkspaceConfigurationError(
+                    'SQLite database path is required'
+                )
+
+            path = Path(path).expanduser().resolve()
+            path.parent.mkdir(parents=True, exist_ok=True)
+
+            self.engine = create_engine(
+                URL.create('sqlite', database=str(path)),
+                connect_args={'timeout': 10}
+            )
+
+            @event.listens_for(self.engine, 'connect')
+            def enable_foreign_keys(connection, _record):
+                cursor = connection.cursor()
+                cursor.execute('PRAGMA foreign_keys=ON')
+                cursor.close()
 
         config = Config()
 
@@ -226,11 +254,23 @@ _lock = Lock()
 
 
 @lru_cache(maxsize=1)
-def _open(path):
-    return Workspace(path)
+def _open(path=None, database_url=None):
+    return Workspace(path, database_url=database_url)
 
 
 def workspace_store():
+
+    database_url = os.environ.get('LOGOS_WORKSPACE_URL')
+
+    if database_url:
+
+        if os.environ.get('LOGOS_WORKSPACE_DB'):
+            raise WorkspaceConfigurationError(
+                'SQLite path and PostgreSQL URL cannot both be configured'
+            )
+
+        with _lock:
+            return _open(database_url=database_url)
 
     data = Path(
         os.environ.get('XDG_DATA_HOME')
