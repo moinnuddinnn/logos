@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {api,type Job,type Problem} from './api';
 import {ProofHistory} from './ProofHistory';
+import type {SnapshotSeed} from './documentDraft';
 
 type Project={
   id:string;
@@ -31,6 +32,10 @@ type Props={
   valid:boolean;
   onLoad:(problem:Problem,job?:Job)=>void;
   currentJobId?:string;
+  seed?:SnapshotSeed;
+  revision:number;
+  onChanged:()=>void;
+  onSaved:(problem:Problem)=>void;
 };
 
 const BASE='workspace/projects';
@@ -45,17 +50,18 @@ function post<T>(path:string,body:unknown){
 }
 
 export function WorkspacePanel({
-  problem,busy,online,valid,onLoad,currentJobId
+  problem,busy,online,valid,onLoad,currentJobId,
+  seed,revision,onChanged,onSaved
 }:Props){
 
-  const [open,setOpen]=useState(false);
+  const [open,setOpen]=useState(Boolean(seed));
   const [projects,setProjects]=useState<Project[]>([]);
-  const [project,setProject]=useState('');
+  const [project,setProject]=useState(seed?.project_id??'');
   const [historyId,setHistoryId]=useState('');
 
   const [projectName,setProjectName]=useState('');
-  const [title,setTitle]=useState('');
-  const [notes,setNotes]=useState('');
+  const [title,setTitle]=useState(seed?.title??'');
+  const [notes,setNotes]=useState(seed?.notes??'');
 
   const [query,setQuery]=useState('');
   const [page,setPage]=useState(0);
@@ -86,7 +92,7 @@ export function WorkspacePanel({
     });
 
     return ()=>controller.abort();
-  },[open,online,refresh]);
+  },[open,online,refresh,revision]);
 
   useEffect(()=>{
     setRows([]);
@@ -118,7 +124,7 @@ export function WorkspacePanel({
     });
 
     return ()=>controller.abort();
-  },[open,online,project,query,page,refresh]);
+  },[open,online,project,query,page,refresh,revision]);
 
   async function action(fn:()=>Promise<void>){
     setPending(true);
@@ -150,6 +156,7 @@ export function WorkspacePanel({
       setProjectName('');
       setQuery('');
       setPage(0);
+      onChanged();
       setMessage('Project created.');
       reload();
     });
@@ -157,7 +164,7 @@ export function WorkspacePanel({
 
   function save(){
     void action(async()=>{
-      await post<Snapshot>(
+      const saved=await post<Snapshot>(
         `${BASE}/${project}/snapshots`,
         {
           title,
@@ -173,6 +180,8 @@ export function WorkspacePanel({
 
       setQuery('');
       setPage(0);
+      onSaved(saved.problem);
+      onChanged();
       setMessage('Mathematical snapshot saved.');
       reload();
     });
@@ -203,6 +212,7 @@ export function WorkspacePanel({
 
       setPage(0);
       if(historyId===id)setHistoryId('');
+      onChanged();
       setMessage('Snapshot deleted.');
       reload();
     });
@@ -210,6 +220,7 @@ export function WorkspacePanel({
 
   return <details
     className="card workspace-card"
+    open={open}
     onToggle={e=>setOpen(e.currentTarget.open)}
   >
 

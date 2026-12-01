@@ -7,6 +7,12 @@ import { FitchProof } from './FitchProof';
 import { GentzenProof } from './GentzenProof';
 import { ProofGraphView } from './ProofGraphView';
 import { WorkspacePanel } from './WorkspacePanel';
+import {ProjectLibrary} from './ProjectLibrary';
+import {
+  problemKey,
+  documentName,
+  type SnapshotSeed
+} from './documentDraft';
 import { PanelSeparator } from './PanelSeparator';
 import {
   DEFAULT_LAYOUT,
@@ -56,12 +62,26 @@ type DocumentProps={
   layout:Layout;
   onResize:(side:Side,value:number)=>void;
   onBusy:(busy:boolean)=>void;
+  seed?:SnapshotSeed;
+  revision:number;
+  onChanged:()=>void;
+  onDirty:(dirty:boolean)=>void;
 };
 
 function DocumentStudio({
-  health,layout,onResize,onBusy
+  health,layout,onResize,onBusy,seed,revision,onChanged,onDirty
 }:DocumentProps){
- const [problem,setProblem]=useState<Problem>(initial);
+ const [problem,setProblem]=useState<Problem>(
+   ()=>seed?.problem??initial
+ );
+ const [baseline,setBaseline]=useState<string|null>(
+   ()=>seed?problemKey(seed.problem):null
+ );
+ const dirty=baseline!==problemKey(problem);
+
+ useEffect(()=>{
+   onDirty(dirty);
+ },[dirty,onDirty]);
  const busyRef=useRef(false);
  const [preview,setPreview]=useState<RenderedFormula|null>(null);const [job,setJob]=useState<Job|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [diagnostic,setDiagnostic]=useState('');const [validation,setValidation]=useState<'pending'|'valid'|'invalid'|'offline'>('pending');const [tab,setTab]=useState<'proof'|'output'|'certificate'>('proof');
 
@@ -97,6 +117,10 @@ function DocumentStudio({
  />
  <main><div className="title"><div><p className="eyebrow">THEOREM STUDIO / {problem.mode.toUpperCase()}</p><h1>Construct a proof.</h1><p>Write a goal, choose a calculus, and let LOGOS search for a derivation.</p></div><button className="primary" disabled={busy||!health||validation!=='valid'} onClick={()=>void run()}>{busy?'Searching…':'▶  Prove theorem'}</button></div>
  <WorkspacePanel
+    seed={seed}
+    revision={revision}
+    onChanged={onChanged}
+    onSaved={saved=>setBaseline(problemKey(saved))}
     problem={problem}
     busy={busy}
     online={health?.status==='ok'}
@@ -108,6 +132,7 @@ function DocumentStudio({
         throw new Error('Wait for the current proof search to finish.');
 
       setProblem(saved);
+      setBaseline(problemKey(saved));
       setValidation('pending');
       setPreview(null);
       setDiagnostic('');
@@ -191,7 +216,74 @@ function DocumentStudio({
 
 function App(){
 
-  const [documents,setDocuments]=useState(INITIAL_DOCUMENTS);
+  const [documents,setDocuments]=useState<
+    typeof INITIAL_DOCUMENTS & {
+      names:Record<number,string>;
+      seeds:Record<number,SnapshotSeed>;
+    }
+  >({
+    ...INITIAL_DOCUMENTS,
+    names:{},
+    seeds:{}
+  });
+
+  const [revision,setRevision]=useState(0);
+
+  const [dirtyDocuments,setDirtyDocuments]=useState<
+    Record<number,boolean>
+  >({});
+
+  function refreshLibrary(){
+    setRevision(n=>n+1);
+  }
+
+  function openSnapshot(snapshot:SnapshotSeed){
+
+    setDocuments(previous=>{
+
+      if(previous.ids.length>=MAX_DOCUMENTS)
+        return previous;
+
+      const next=addDocument(previous);
+
+      return {
+        ...previous,
+        ...next,
+        names:{
+          ...previous.names,
+          [next.active]:snapshot.title
+        },
+        seeds:{
+          ...previous.seeds,
+          [next.active]:snapshot
+        }
+      };
+    });
+  }
+
+  function rename(){
+
+    const id=documents.active;
+
+    const value=window.prompt(
+      'Document name',
+      documents.names[id]??`Document ${id}`
+    );
+
+    if(value===null)return;
+
+    const name=documentName(value);
+
+    if(!name){
+      window.alert('Enter a document name of 1–160 characters.');
+      return;
+    }
+
+    setDocuments(previous=>({
+      ...previous,
+      names:{...previous.names,[id]:name}
+    }));
+  }
 
   const [health,setHealth]=useState<Health|null>(null);
 
@@ -231,7 +323,26 @@ function App(){
     ))
       return;
 
-    setDocuments(previous=>closeDocument(previous,id));
+    setDocuments(previous=>{
+
+      const next=closeDocument(previous,id);
+
+      if(next===previous)return previous;
+
+      const names={...previous.names};
+      const seeds={...previous.seeds};
+
+      delete names[id];
+      delete seeds[id];
+
+      return {...next,names,seeds};
+    });
+
+    setDirtyDocuments(previous=>{
+      const next={...previous};
+      delete next[id];
+      return next;
+    });
 
     setBusyDocuments(previous=>{
       const next={...previous};
@@ -286,11 +397,23 @@ function App(){
         Reset layout
       </button>
 
+      <button onClick={rename}>
+        Rename active document
+      </button>
+
       <span className="muted">
         {documents.ids.length}/{MAX_DOCUMENTS} documents
       </span>
 
     </div>
+
+    <ProjectLibrary
+      online={health?.status==='ok'}
+      revision={revision}
+      canOpen={documents.ids.length<MAX_DOCUMENTS}
+      onChanged={refreshLibrary}
+      onOpen={openSnapshot}
+    />
 
     <nav className="document-tabs" aria-label="Mathematical documents">
 
@@ -305,9 +428,27 @@ function App(){
 
           <button
             aria-pressed={documents.active===id}
-            onClick={()=>setDocuments(p=>selectDocument(p,id))}
+            aria-label={
+              (documents.names[id]??`Document ${id}`)+
+              (busyDocuments[id]?' · Searching':'')
+            }
+            data-testid={`document-tab-${id}`}
+            data-unsaved={dirtyDocuments[id]!==false}
+            title={
+              dirtyDocuments[id]!==false
+                ? 'Unsaved mathematical problem'
+                : 'Matches saved mathematical problem'
+            }
+            onClick={()=>setDocuments(p=>({
+              ...p,...selectDocument(p,id)
+            }))}
           >
-            Document {id}
+            {documents.names[id]??`Document ${id}`}
+
+            {dirtyDocuments[id]!==false&&
+              <span className="draft-dot" aria-hidden="true"> ●</span>
+            }
+
             {busyDocuments[id]?' · Searching':''}
           </button>
 
@@ -329,7 +470,9 @@ function App(){
       <button
         className="new-document"
         disabled={documents.ids.length>=MAX_DOCUMENTS}
-        onClick={()=>setDocuments(addDocument)}
+        onClick={()=>setDocuments(p=>({
+          ...p,...addDocument(p)
+        }))}
       >
         + New document
       </button>
@@ -344,6 +487,14 @@ function App(){
         hidden={documents.active!==id}
       >
         <DocumentStudio
+          seed={documents.seeds[id]}
+          revision={revision}
+          onChanged={refreshLibrary}
+          onDirty={dirty=>setDirtyDocuments(previous=>
+            previous[id]===dirty
+              ? previous
+              : {...previous,[id]:dirty}
+          )}
           health={health}
           layout={layout}
           onResize={resize}
@@ -362,7 +513,7 @@ function App(){
 
       <span>Classical logic · Independently checked proofs</span>
 
-      <span>LOGOS STUDIO / BLOCK 31A</span>
+      <span>LOGOS STUDIO / BLOCK 31B</span>
     </footer>
 
   </div>;
