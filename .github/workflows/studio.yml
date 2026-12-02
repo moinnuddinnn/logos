@@ -53,6 +53,8 @@ jobs:
         working-directory: studio
       - run: npm run test:draft
         working-directory: studio
+      - run: npm run test:commands
+        working-directory: studio
       - run: npm run build
         working-directory: studio
       - run: npx playwright install --with-deps chromium
