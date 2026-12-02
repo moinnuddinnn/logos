@@ -21,6 +21,7 @@ jobs:
       - run: python -m pip install -e '.[dev,ann]'
       - run: ruff check .
       - run: python -m pytest --cov=logos --cov-report=term-missing
+      - run: logos doctor --core-only --json
       - run: logos tokenize 'P -> Q'
       - run: logos parse 'P -> Q -> R' --tree --atoms
       - run: logos evaluate '((P -> Q) & P) -> Q'
