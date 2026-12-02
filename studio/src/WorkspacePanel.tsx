@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useImperativeHandle,useState,type Ref} from 'react';
 import {api,type Job,type Problem} from './api';
 import {ProofHistory} from './ProofHistory';
 import type {SnapshotSeed} from './documentDraft';
@@ -25,7 +25,12 @@ type Snapshot={
   created_at:string;
 };
 
+export type WorkspaceCommands={
+  requestSave:()=>void;
+};
+
 type Props={
+  commandRef?:Ref<WorkspaceCommands>;
   problem:Problem;
   busy:boolean;
   online:boolean;
@@ -51,7 +56,7 @@ function post<T>(path:string,body:unknown){
 
 export function WorkspacePanel({
   problem,busy,online,valid,onLoad,currentJobId,
-  seed,revision,onChanged,onSaved
+  seed,revision,onChanged,onSaved,commandRef
 }:Props){
 
   const [open,setOpen]=useState(Boolean(seed));
@@ -186,6 +191,38 @@ export function WorkspacePanel({
       reload();
     });
   }
+
+  useImperativeHandle(commandRef,()=>({
+
+    requestSave(){
+
+      if(busy||pending)return;
+
+      setOpen(true);
+      setError('');
+      setMessage('');
+
+      if(!online){
+        setError('Connect the local API before saving.');
+        return;
+      }
+
+      if(!valid){
+        setError('Enter a valid mathematical problem before saving.');
+        return;
+      }
+
+      if(!project||!title.trim()){
+        setMessage(
+          'Select a research project and enter a snapshot title before saving.'
+        );
+        return;
+      }
+
+      save();
+    }
+
+  }));
 
   function load(id:string){
     void action(async()=>{
