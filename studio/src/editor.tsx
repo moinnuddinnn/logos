@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useImperativeHandle,useRef,useState,type Ref} from 'react';
 import Editor, {loader} from '@monaco-editor/react';
 import * as monaco from 'monaco-editor';
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
@@ -156,7 +156,12 @@ monaco.editor.defineTheme('logos-dark',{
   }
 });
 
+export type FormulaEditorCommands={
+  insert:(text:string)=>boolean;
+};
+
 type EditorProps={
+  commandRef?:Ref<FormulaEditorCommands>;
   value:string;
   mode:MathMode;
   onChange:(value:string)=>void;
@@ -169,8 +174,56 @@ export function FormulaEditor({
   mode,
   onChange,
   readOnly=false,
-  diagnostic=''
+  diagnostic='',
+  commandRef
 }:EditorProps) {
+
+  const editorRef=useRef<monaco.editor.IStandaloneCodeEditor|null>(null);
+
+  useImperativeHandle(commandRef,()=>({
+
+    insert(text:string){
+
+      const editor=editorRef.current;
+      const model=editor?.getModel();
+      const selection=editor?.getSelection();
+
+      if(
+        readOnly||
+        !editor||
+        !model||
+        model.isDisposed()||
+        !selection
+      )return false;
+
+      const start=model.getOffsetAt(
+        selection.getStartPosition()
+      );
+
+      editor.pushUndoStop();
+
+      const changed=editor.executeEdits(
+        'logos-symbol-palette',
+        [{
+          range:selection,
+          text,
+          forceMoveMarkers:true
+        }]
+      );
+
+      if(!changed)return false;
+
+      editor.setPosition(
+        model.getPositionAt(start+text.length)
+      );
+
+      editor.pushUndoStop();
+      editor.focus();
+
+      return true;
+    }
+
+  }),[readOnly]);
 
   const [model,setModel]=
     useState<monaco.editor.ITextModel|null>(null);
@@ -215,7 +268,10 @@ export function FormulaEditor({
   },[model,diagnostic,value]);
 
   return <Editor
-    onMount={editor=>setModel(editor.getModel())}
+    onMount={editor=>{
+      editorRef.current=editor;
+      setModel(editor.getModel());
+    }}
     height="128px"
     language={'logos-'+mode}
     theme="logos-dark"
