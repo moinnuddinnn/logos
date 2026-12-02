@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useState,type Ref} from 'react';
 
 import {api} from './api';
 import type {SnapshotSeed} from './documentDraft';
@@ -15,6 +15,7 @@ type Snapshot={
 };
 
 type Props={
+  detailsRef?:Ref<HTMLDetailsElement>;
   online:boolean;
   revision:number;
   canOpen:boolean;
@@ -27,7 +28,7 @@ const MAX_BYTES=32_000_000;
 const PAGE_SIZE=20;
 
 export function ProjectLibrary({
-  online,revision,canOpen,onChanged,onOpen
+  online,revision,canOpen,onChanged,onOpen,detailsRef
 }:Props){
 
   const [open,setOpen]=useState(false);
@@ -219,6 +220,7 @@ export function ProjectLibrary({
 
   return <details
     className="project-library"
+    ref={detailsRef}
     onToggle={e=>setOpen(e.currentTarget.open)}
   >
 
