@@ -529,3 +529,114 @@ def diagnose(
         'ok': all(item.status != 'FAIL' for item in checks),
         'checks': [asdict(item) for item in checks]
     }
+
+
+def port_number(value):
+
+    import argparse
+
+    try:
+        port = int(value)
+
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(
+            'Expected a port from 1 to 65535'
+        ) from exc
+
+    if not 1 <= port <= 65535:
+        raise argparse.ArgumentTypeError(
+            'Expected a port from 1 to 65535'
+        )
+
+    return port
+
+
+def register(commands):
+
+    parser = commands.add_parser(
+        'doctor',
+        help='Diagnose the LOGOS environment'
+    )
+
+    parser.add_argument(
+        '--json',
+        action='store_true',
+        help='Machine-readable report'
+    )
+
+    parser.add_argument(
+        '--root',
+        type=Path,
+        default=Path.cwd(),
+        help='Project root'
+    )
+
+    group = parser.add_mutually_exclusive_group()
+
+    group.add_argument(
+        '--core-only',
+        action='store_true',
+        help='Skip optional detection'
+    )
+
+    group.add_argument(
+        '--toolchains',
+        action='store_true',
+        help='Actively test Lean and Lake'
+    )
+
+    parser.add_argument(
+        '--mathlib',
+        action='store_true',
+        help='Compile a Mathlib example'
+    )
+
+    parser.add_argument(
+        '--api-port',
+        type=port_number,
+        help='Check a running loopback API'
+    )
+
+
+def run(args):
+
+    report = diagnose(
+        args.root,
+        core_only=args.core_only,
+        toolchains=args.toolchains,
+        mathlib=args.mathlib,
+        api_port=args.api_port
+    )
+
+    if args.json:
+
+        print(
+            json.dumps(report, indent=2)
+        )
+
+    else:
+
+        print(
+            f'LOGOS {__version__} — ENVIRONMENT DIAGNOSTICS'
+        )
+
+        print('=' * 76)
+
+        for item in report['checks']:
+
+            print(
+                f"{item['name']:<28} "
+                f"{item['status']:<8} "
+                f"{item['detail']}"
+            )
+
+        print('=' * 76)
+
+        print(
+            'SYSTEM STATUS:',
+            'CHECKS PASSED'
+            if report['ok']
+            else 'ISSUES DETECTED'
+        )
+
+    return 0 if report['ok'] else 1

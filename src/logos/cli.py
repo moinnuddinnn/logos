@@ -4,7 +4,7 @@ import argparse
 import json
 from itertools import chain
 
-from logos import __version__
+from logos import __version__, doctor
 from logos.arithmetic import cli as pa_cli
 from logos.benchmark import cli as benchmark_cli
 from logos.datasets import DatasetError, audit_dataset, generate, write_dataset
@@ -201,7 +201,10 @@ def main(argv=None):
     library_cli.register(commands)
     benchmark_cli.register(commands)
     workspace_cli.register(commands)
+    doctor.register(commands)
     args = parser.parse_args(argv)
+    if args.command == "doctor":
+        return doctor.run(args)
     if args.command == "info":
         print(f"LOGOS {__version__}\nEngine: Neuro-Symbolic\nStage: Interactive Theorem Workspace")
     elif args.command == "workspace":
