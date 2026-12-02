@@ -2,11 +2,21 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import katex from 'katex';
 import 'katex/dist/katex.min.css';
-import { FormulaEditor } from './editor';
+import { FormulaEditor, type FormulaEditorCommands } from './editor';
+import {CommandPalette} from './CommandPalette';
+import {
+  mathematicalSymbols,
+  shortcutFor,
+  type Command,
+  type PaletteKind
+} from './commands';
 import { FitchProof } from './FitchProof';
 import { GentzenProof } from './GentzenProof';
 import { ProofGraphView } from './ProofGraphView';
-import { WorkspacePanel } from './WorkspacePanel';
+import {
+  WorkspacePanel,
+  type WorkspaceCommands
+} from './WorkspacePanel';
 import {ProjectLibrary} from './ProjectLibrary';
 import {
   problemKey,
@@ -66,10 +76,15 @@ type DocumentProps={
   revision:number;
   onChanged:()=>void;
   onDirty:(dirty:boolean)=>void;
+  active:boolean;
+  palette:PaletteKind|null;
+  onPalette:(kind:PaletteKind|null)=>void;
+  appCommands:Command[];
 };
 
 function DocumentStudio({
-  health,layout,onResize,onBusy,seed,revision,onChanged,onDirty
+  health,layout,onResize,onBusy,seed,revision,onChanged,onDirty,
+  active,palette,onPalette,appCommands
 }:DocumentProps){
  const [problem,setProblem]=useState<Problem>(
    ()=>seed?.problem??initial
@@ -83,6 +98,9 @@ function DocumentStudio({
    onDirty(dirty);
  },[dirty,onDirty]);
  const busyRef=useRef(false);
+ const editorCommands=useRef<FormulaEditorCommands>(null);
+ const workspaceCommands=useRef<WorkspaceCommands>(null);
+ const [commandNotice,setCommandNotice]=useState('');
  const [preview,setPreview]=useState<RenderedFormula|null>(null);const [job,setJob]=useState<Job|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState('');const [diagnostic,setDiagnostic]=useState('');const [validation,setValidation]=useState<'pending'|'valid'|'invalid'|'offline'>('pending');const [tab,setTab]=useState<'proof'|'output'|'certificate'>('proof');
 
  useEffect(()=>{const controller=new AbortController();setValidation('pending');setPreview(null);setDiagnostic('');if(!health){setValidation('offline');setDiagnostic('LOGOS API is offline. Check the Studio startup terminal.');return ()=>controller.abort();}if(!problem.goal.trim()){setValidation('invalid');return ()=>controller.abort();}const timer=setTimeout(()=>{void validate({...problem,premises:problem.premises.filter(v=>v.trim())},controller.signal).then(v=>{
@@ -93,10 +111,132 @@ function DocumentStudio({
  }).catch(e=>{if(!controller.signal.aborted){setDiagnostic(e instanceof Error?e.message:String(e));setValidation(e instanceof ApiError&&e.status===422?'invalid':'offline');}});},300);return ()=>{clearTimeout(timer);controller.abort();};},[problem,health?.status]);
  function change<K extends keyof Problem>(key:K,value:Problem[K]){setValidation('pending');setProblem(p=>({...p,[key]:value}));setJob(null);setError('');}
  function choose(mode:Mode,goal='',premises:string[]=[]){setValidation('pending');setProblem(p=>({...p,mode,goal,premises,strategy:'symbolic',query:''}));setJob(null);setError('');}
- async function run(){if(busyRef.current)return;busyRef.current=true;setBusy(true);onBusy(true);setJob(null);setError('');setTab('proof');try{const {id}=await submit({...problem,premises:problem.premises.filter(v=>v.trim())});for(;;){const current=await api<Job>('jobs/'+id);setJob(current);if(current.state==='done')break;await new Promise(resolve=>setTimeout(resolve,500));}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{busyRef.current=false;setBusy(false);onBusy(false);}}
+ async function run(){
+ if(busyRef.current||!health||validation!=='valid')return;busyRef.current=true;setBusy(true);onBusy(true);setJob(null);setError('');setTab('proof');try{const {id}=await submit({...problem,premises:problem.premises.filter(v=>v.trim())});for(;;){const current=await api<Job>('jobs/'+id);setJob(current);if(current.state==='done')break;await new Promise(resolve=>setTimeout(resolve,500));}}catch(e){setError(e instanceof Error?e.message:String(e));}finally{busyRef.current=false;setBusy(false);onBusy(false);}}
  const result=job?.result;const certificate=result?.certificate;
  const [treeView,setTreeView]=useState<'gentzen'|'compact'>('gentzen');
  const [graphView,setGraphView]=useState(false);
+
+ function insertSymbol(text:string){
+
+   if(busyRef.current)return;
+
+   const inserted=editorCommands.current?.insert(text);
+
+   setCommandNotice(
+     inserted?'':'The mathematical editor is not ready. Try again.'
+   );
+ }
+
+ const commands:Command[]=[
+
+   {
+     id:'prove',
+     label:'Prove current theorem',
+     keywords:'search proof reason',
+     shortcut:'Ctrl+Enter',
+     disabled:busy||!health||validation!=='valid',
+     run:()=>void run()
+   },
+
+   {
+     id:'save',
+     label:'Save mathematical snapshot',
+     keywords:'storage project persist',
+     shortcut:'Ctrl+S',
+     disabled:busy||!health,
+     run:()=>workspaceCommands.current?.requestSave()
+   },
+
+   {
+     id:'symbols',
+     label:'Open mathematical symbol palette',
+     keywords:'insert quantifier operator',
+     shortcut:'Ctrl+Shift+M',
+     disabled:busy,
+     run:()=>onPalette('symbols')
+   },
+
+   {
+     id:'graph',
+     label:'Toggle proof graph',
+     keywords:'visualization derivation',
+     disabled:!result?.verified||
+       !(certificate?.lines||certificate?.proof),
+     run:()=>{
+       setTab('proof');
+       setGraphView(previous=>!previous);
+     }
+   },
+
+   {
+     id:'export',
+     label:'Export mathematical certificate',
+     keywords:'download json proof',
+     disabled:!certificate,
+     run:()=>{
+       if(certificate)
+         download(
+           'logos-proof.json',
+           JSON.stringify(certificate,null,2),
+           'application/json'
+         );
+     }
+   },
+
+   {
+     id:'output',
+     label:'Show mathematical engine output',
+     disabled:!result,
+     run:()=>setTab('output')
+   },
+
+   ...appCommands
+ ];
+
+ const symbols:Command[]=mathematicalSymbols(problem.mode)
+   .map((entry,index)=>({
+     id:'symbol-'+index,
+     label:entry.label,
+     keywords:entry.keywords+' '+entry.text,
+     disabled:busy,
+     run:()=>insertSymbol(entry.text)
+   }));
+
+ useEffect(()=>{
+
+   if(!active)return;
+
+   function handle(event:KeyboardEvent){
+
+     if(palette)return;
+
+     const id=shortcutFor(event);
+
+     if(!id)return;
+
+     event.preventDefault();
+     event.stopPropagation();
+
+     if(id==='palette'){
+       onPalette('commands');
+       return;
+     }
+
+     const command=commands.find(
+       item=>item.id===id
+     );
+
+     if(command&&!command.disabled)
+       command.run();
+   }
+
+   window.addEventListener('keydown',handle,true);
+
+   return ()=>window.removeEventListener(
+     'keydown',handle,true
+   );
+ });
  return <div
   className={
     'layout ide-layout'+
@@ -116,7 +256,23 @@ function DocumentStudio({
    onResize={value=>onResize('left',value)}
  />
  <main><div className="title"><div><p className="eyebrow">THEOREM STUDIO / {problem.mode.toUpperCase()}</p><h1>Construct a proof.</h1><p>Write a goal, choose a calculus, and let LOGOS search for a derivation.</p></div><button className="primary" disabled={busy||!health||validation!=='valid'} onClick={()=>void run()}>{busy?'Searching…':'▶  Prove theorem'}</button></div>
+ {active&&palette&&
+    <CommandPalette
+      key={palette}
+      kind={palette}
+      commands={palette==='symbols'?symbols:commands}
+      onDismiss={()=>onPalette(null)}
+    />
+ }
+
+ {commandNotice&&
+   <p className="command-notice" role="status">
+     {commandNotice}
+   </p>
+ }
+
  <WorkspacePanel
+    commandRef={workspaceCommands}
     seed={seed}
     revision={revision}
     onChanged={onChanged}
@@ -141,7 +297,13 @@ function DocumentStudio({
       setTab('proof');
     }}
   />
- <fieldset disabled={busy}><section className="card"><div className="card-head"><h2>Theorem goal</h2><span className="tag">INTELLIGENT MATH EDITOR</span></div><FormulaEditor mode={problem.mode} diagnostic={diagnostic.startsWith('Goal:')?diagnostic:''} readOnly={busy} value={problem.goal} onChange={v=>{if(!busy)change('goal',v)}}/>{validation==='valid'?<MathPreview formula={problem.goal} rendered={preview}/>:<div className="math muted">{validation==='pending'?'Checking mathematical syntax…':validation==='offline'?'Waiting for the LOGOS API.':'Preview unavailable until input is valid.'}</div>}{diagnostic&&<p role="alert" className="diagnostic">{diagnostic}</p>}<p className="syntax-hint">{problem.mode==='prop'?'Enter one conclusion; put assumptions below.':'Quantifiers: ∀ x y, R(x,y) · Arithmetic: 2+2=4, x*y=y*x. Enter one conclusion only.'}</p><div className="symbols">{['∀','∃','¬','∧','∨','→','↔','⊥','⊤'].map(s=><button key={s} onClick={()=>change('goal',problem.goal+s)}>{s}</button>)}</div></section>
+ <fieldset disabled={busy}><section className="card"><div className="card-head"><h2>Theorem goal</h2><span className="tag">INTELLIGENT MATH EDITOR</span></div><FormulaEditor commandRef={editorCommands} mode={problem.mode} diagnostic={diagnostic.startsWith('Goal:')?diagnostic:''} readOnly={busy} value={problem.goal} onChange={v=>{if(!busy)change('goal',v)}}/>{validation==='valid'?<MathPreview formula={problem.goal} rendered={preview}/>:<div className="math muted">{validation==='pending'?'Checking mathematical syntax…':validation==='offline'?'Waiting for the LOGOS API.':'Preview unavailable until input is valid.'}</div>}{diagnostic&&<p role="alert" className="diagnostic">{diagnostic}</p>}<p className="syntax-hint">{problem.mode==='prop'?'Enter one conclusion; put assumptions below.':'Quantifiers: ∀ x y, R(x,y) · Arithmetic: 2+2=4, x*y=y*x. Enter one conclusion only.'}</p><div className="symbols">{mathematicalSymbols(problem.mode)
+      .filter(item=>Array.from(item.text).length===1)
+      .map(item=><button
+        key={item.text}
+        title={item.label}
+        onClick={()=>insertSymbol(item.text)}
+      >{item.text}</button>)}</div></section>
  {['prop','fol'].includes(problem.mode)&&<section className="card premises"><div className="card-head"><h2>Premises <span className="count">{problem.premises.length}</span></h2><button className="ghost" onClick={()=>change('premises',[...problem.premises,''])} disabled={problem.premises.length>=32}>+ Add premise</button></div>{problem.premises.length===0&&<p className="muted">No assumptions. Search for an unconditional theorem.</p>}{problem.premises.map((p,i)=><div className="premise" key={i}><span>{i+1}</span><input aria-label={'Premise '+(i+1)} value={p} onChange={e=>change('premises',problem.premises.map((x,j)=>j===i?e.target.value:x))}/><button aria-label={'Remove premise '+(i+1)} onClick={()=>change('premises',problem.premises.filter((_,j)=>j!==i))}>×</button></div>)}</section>}</fieldset>
  <section className="card results"><div className="card-head"><h2>Derivation</h2><span className={'badge '+(result?.verified?'success':'')}>{result?.status??job?.state.toUpperCase()??(validation==='offline'?'API OFFLINE':validation==='invalid'&&problem.goal.trim()?'INVALID INPUT':'READY')}</span></div><div className="tabs">{(['proof','output','certificate'] as const).map(t=><button className={tab===t?'selected':''} key={t} onClick={()=>setTab(t)}>{t}</button>)}</div>{error&&<pre className="error" role="alert">{error}</pre>}{!result&&!error&&<div className="empty"><span>⊢</span><h3>{busy?'Exploring proof states':'No derivation yet'}</h3><p>{busy?'The engine is running in a separate process.':'Your verified proof will appear here.'}</p></div>}{result&&tab==='proof'&&<div className="proof">{result.verified&&certificate&&
  (certificate.lines||certificate.proof)&&
@@ -228,6 +390,10 @@ function App(){
   });
 
   const [revision,setRevision]=useState(0);
+
+  const [palette,setPalette]=useState<PaletteKind|null>(null);
+
+  const libraryRef=useRef<HTMLDetailsElement>(null);
 
   const [dirtyDocuments,setDirtyDocuments]=useState<
     Record<number,boolean>
@@ -351,6 +517,71 @@ function App(){
     });
   }
 
+  const appCommands:Command[]=[
+
+    {
+      id:'new',
+      label:'New mathematical document',
+      shortcut:'Ctrl+Alt+N',
+      disabled:documents.ids.length>=MAX_DOCUMENTS,
+      run:()=>setDocuments(p=>({...p,...addDocument(p)}))
+    },
+
+    {
+      id:'rename',
+      label:'Rename active document',
+      run:rename
+    },
+
+    {
+      id:'library',
+      label:'Open mathematical project library',
+      keywords:'saved research projects',
+      run:()=>{
+        if(libraryRef.current){
+          libraryRef.current.open=true;
+          libraryRef.current.scrollIntoView({
+            block:'nearest'
+          });
+        }
+      }
+    },
+
+    {
+      id:'explorer',
+      label:'Toggle explorer panel',
+      run:()=>setLayout(p=>({
+        ...p,explorer:!p.explorer
+      }))
+    },
+
+    {
+      id:'inspector',
+      label:'Toggle inspector panel',
+      run:()=>setLayout(p=>({
+        ...p,inspector:!p.inspector
+      }))
+    },
+
+    {
+      id:'layout',
+      label:'Reset IDE layout',
+      run:()=>setLayout({...DEFAULT_LAYOUT})
+    },
+
+    ...documents.ids.map((id,index)=>({
+      id:'tab-'+(index+1),
+      label:'Switch to '+(
+        documents.names[id]??`Document ${id}`
+      ),
+      shortcut:'Alt+'+(index+1),
+      disabled:documents.active===id,
+      run:()=>setDocuments(p=>({
+        ...p,...selectDocument(p,id)
+      }))
+    }))
+  ];
+
   return <div className="shell">
 
     <header>
@@ -374,6 +605,14 @@ function App(){
     </header>
 
     <div className="ide-toolbar">
+
+      <button onClick={()=>setPalette('commands')}>
+        Command palette
+      </button>
+
+      <button onClick={()=>setPalette('symbols')}>
+        Mathematical symbols
+      </button>
 
       <button
         aria-pressed={layout.explorer}
@@ -408,6 +647,7 @@ function App(){
     </div>
 
     <ProjectLibrary
+      detailsRef={libraryRef}
       online={health?.status==='ok'}
       revision={revision}
       canOpen={documents.ids.length<MAX_DOCUMENTS}
@@ -487,6 +727,10 @@ function App(){
         hidden={documents.active!==id}
       >
         <DocumentStudio
+          active={documents.active===id}
+          palette={documents.active===id?palette:null}
+          onPalette={setPalette}
+          appCommands={appCommands}
           seed={documents.seeds[id]}
           revision={revision}
           onChanged={refreshLibrary}
@@ -513,7 +757,7 @@ function App(){
 
       <span>Classical logic · Independently checked proofs</span>
 
-      <span>LOGOS STUDIO / BLOCK 31B</span>
+      <span>LOGOS STUDIO / BLOCK 32</span>
     </footer>
 
   </div>;
