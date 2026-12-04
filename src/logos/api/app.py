@@ -11,6 +11,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import JSONResponse
 
 from logos import __version__
+from logos.api.diagnostics import router as diagnostics_router
 from logos.api.jobs import Jobs, QueueFull
 from logos.api.problem import Problem
 from logos.api.workspace import router as workspace_router
@@ -22,6 +23,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=['127.0.0.1', 'localhost
 jobs = Jobs()
 app.state.jobs = jobs
 app.include_router(workspace_router)
+app.include_router(diagnostics_router)
 
 
 @app.exception_handler(WorkspaceConfigurationError)
