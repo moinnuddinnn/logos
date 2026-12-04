@@ -1239,3 +1239,177 @@ test('saves mathematical snapshots through the keyboard command',
       page.getByTestId('document-tab-1')
     ).toHaveAttribute('data-unsaved','false');
 });
+
+
+test('runs graphical mathematical kernel diagnostics',
+  async ({page})=>{
+
+    await page.goto('/');
+
+    await expect(
+      page.getByText('Local engine connected')
+    ).toBeVisible();
+
+    await page.getByRole('button',{
+      name:'LOGOS Doctor',
+      exact:true
+    }).click();
+
+    const panel=page.getByTestId('doctor-panel');
+
+    await expect(panel).toHaveAttribute('open','');
+
+    await panel.getByRole('button',{
+      name:'Run diagnostics',
+      exact:true
+    }).click();
+
+    await expect(
+      panel.getByRole('status')
+    ).toHaveText(
+      'All executed diagnostics passed.',
+      {timeout:90000}
+    );
+
+    const table=panel.getByRole('table',{
+      name:'System diagnostic results'
+    });
+
+    await expect(table.locator('tbody tr')).toHaveCount(5);
+
+    for(const name of [
+      'Python runtime',
+      'prop kernel',
+      'fol kernel',
+      'pa kernel',
+      'recursive kernel'
+    ]){
+
+      const row=table.getByRole('row').filter({
+        hasText:name
+      });
+
+      await expect(
+        row.getByText('PASS',{exact:true})
+      ).toBeVisible();
+    }
+
+    const [file]=await Promise.all([
+
+      page.waitForEvent('download',{timeout:15000}),
+
+      panel.getByRole('button',{
+        name:'Export diagnostic report'
+      }).click()
+
+    ]);
+
+    expect(file.suggestedFilename()).toBe(
+      'logos-doctor-report.json'
+    );
+
+    const {readFile}=await import('node:fs/promises');
+
+    const report=JSON.parse(
+      await readFile(await file.path(),'utf8')
+    );
+
+    expect(report.ok).toBe(true);
+    expect(report.profile).toBe('core');
+    expect(report.checks).toHaveLength(5);
+
+    await page.getByRole('button',{
+      name:'+ New document',
+      exact:true
+    }).click();
+
+    await expect(table).toBeVisible();
+
+    await page.getByRole('button',{
+      name:'LOGOS Doctor',
+      exact:true
+    }).click();
+
+    await expect(table).toBeHidden();
+
+    await page.keyboard.press('Control+Shift+P');
+
+    const palette=page.getByRole('dialog',{
+      name:'Mathematical command palette'
+    });
+
+    await palette.getByRole('searchbox').fill('doctor');
+
+    await palette.getByRole('searchbox').press('Enter');
+
+    await expect(table).toBeVisible();
+});
+
+
+test('displays diagnostic failures without declaring success',
+  async ({page})=>{
+
+    await page.route('**/api/diagnostics',async route=>{
+
+      await route.fulfill({
+        json:{
+          schema:1,
+          version:'0.3.0',
+          profile:'environment',
+          ok:false,
+          checks:[
+            {
+              name:'Test kernel',
+              status:'FAIL',
+              detail:'Simulated diagnostic failure',
+              duration_ms:20
+            },
+            {
+              name:'Optional checkpoint',
+              status:'SKIP',
+              detail:'Resource unavailable',
+              duration_ms:0
+            }
+          ]
+        }
+      });
+    });
+
+    await page.goto('/');
+
+    await expect(
+      page.getByText('Local engine connected')
+    ).toBeVisible();
+
+    await page.getByRole('button',{
+      name:'LOGOS Doctor',
+      exact:true
+    }).click();
+
+    const panel=page.getByTestId('doctor-panel');
+
+    await panel.getByLabel(
+      'Diagnostic profile'
+    ).selectOption('environment');
+
+    await panel.getByRole('button',{
+      name:'Run diagnostics',
+      exact:true
+    }).click();
+
+    await expect(
+      panel.getByRole('status')
+    ).toHaveText('Environment issues detected.');
+
+    await expect(
+      panel.getByText('FAIL',{exact:true})
+    ).toBeVisible();
+
+    await expect(
+      panel.getByText('SKIP',{exact:true})
+    ).toBeVisible();
+
+    await expect(
+      panel.getByText('All executed diagnostics passed.')
+    ).toHaveCount(0);
+});
