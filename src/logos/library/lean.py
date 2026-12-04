@@ -21,6 +21,41 @@ HEADER = (
 STANDARD_AXIOMS = {'propext', 'Classical.choice', 'Quot.sound'}
 
 
+TARGETED_NAMES = {
+    'Nat.add_comm',
+    'Nat.prime_two',
+}
+
+TARGETED_SYMBOLS = {
+    'Nat.zero',
+    'Nat.succ',
+    'Nat.add',
+    'Nat.mul',
+    'Nat.Prime',
+}
+
+
+def mathlib_import(names=()):
+    """Use a narrow module only for known declarations."""
+    if names and set(names) <= TARGETED_NAMES:
+        return 'import Mathlib.Data.Nat.Prime.Basic\nimport Lean\n'
+
+    return 'import Mathlib\n'
+
+
+def proof_import(statement, name):
+    """Keep full-library access for unsupported goal symbols."""
+    symbols = set(re.findall(
+        r'\b[A-Za-z_][A-Za-z_0-9]*\.[A-Za-z_][A-Za-z_0-9]*',
+        statement
+    ))
+
+    if symbols <= TARGETED_SYMBOLS:
+        return mathlib_import((name,))
+
+    return mathlib_import()
+
+
 def run_source(source, timeout=60):
     with tempfile.TemporaryDirectory(prefix='logos-mathlib-') as folder:
         path = Path(folder) / 'Library.lean'
@@ -40,8 +75,7 @@ def extraction_source(prefix, limit, *, names=()):
             raise LibraryError('Invalid targeted declaration name')
         matches = ' || '.join(f'name == "{name}"' for name in names)
         condition += f' && ({matches})'
-    return f'''import Mathlib
-open Lean Elab Command
+    return f'''{mathlib_import(names)}open Lean Elab Command
 set_option maxHeartbeats 0
 run_cmd liftTermElabM do
   let env ← getEnv
@@ -125,7 +159,12 @@ def proof_source(goal, name):
         raise LibraryError('Invalid lemma name')
     statement = goal_source(goal)
     lemma = '_root_.' + name
-    return HEADER + f'''theorem logos_library : {statement} := by
+    header = HEADER.replace(
+        'import Mathlib\n',
+        proof_import(statement, name),
+        1
+    )
+    return header + f'''theorem logos_library : {statement} := by
   first
   | exact {lemma}
   | intros; exact {lemma}
@@ -151,10 +190,21 @@ def prove(goal, index, *, query=None, k=5, prefix='', ranker=None, timeout=120):
     if not 1 <= timeout <= 300:
         raise LibraryError('Invalid total timeout')
     started = time.monotonic()
-    # Separate setup failures from candidate failures.
-    run_source('import Mathlib\n', timeout)
+    # Check each required import scope before attempting its proofs.
+    checked_imports = set()
     attempts = []
     for score, lemma in index.search(query or statement, k=k, prefix=prefix, ranker=ranker):
+        imports = proof_import(statement, lemma.name)
+
+        if imports not in checked_imports:
+            remaining = int(timeout - (time.monotonic() - started))
+
+            if remaining < 1:
+                break
+
+            run_source(imports, remaining)
+            checked_imports.add(imports)
+
         remaining = int(timeout - (time.monotonic() - started))
         if remaining < 1:
             break

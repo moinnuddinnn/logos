@@ -1049,3 +1049,193 @@ test('imports exports and opens mathematical projects in new documents',
       'aria-label','P ∧ Q → Q ∧ P'
     );
 });
+
+
+test('routes mathematical palette commands to the active document',
+  async ({page})=>{
+
+    await page.goto('/');
+
+    await expect(
+      page.getByText('Local engine connected')
+    ).toBeVisible();
+
+    await page.keyboard.press('Control+Shift+P');
+
+    const commands=page.getByRole('dialog',{
+      name:'Mathematical command palette'
+    });
+
+    await expect(commands).toBeVisible();
+
+    const search=commands.getByRole('searchbox',{
+      name:'Search commands'
+    });
+
+    await search.fill('new document');
+    await search.press('Enter');
+
+    const active=page.locator(
+      '.document-pane:not([hidden])'
+    );
+
+    await expect(active).toHaveAttribute(
+      'data-document','2'
+    );
+
+    await expect(commands).toHaveCount(0);
+
+    await active.locator(
+      '.monaco-editor .view-lines'
+    ).click();
+
+    await page.keyboard.press('Control+a');
+
+    await page.keyboard.insertText('P P');
+
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+
+    await page.keyboard.press('Control+Shift+M');
+
+    const symbols=page.getByRole('dialog',{
+      name:'Mathematical symbol palette'
+    });
+
+    await expect(symbols).toBeVisible();
+
+    const symbolSearch=symbols.getByRole('searchbox',{
+      name:'Search commands'
+    });
+
+    await symbolSearch.fill('quantifier');
+
+    await expect(
+      symbols.getByText('No matching commands.')
+    ).toBeVisible();
+
+    await symbolSearch.fill('implication');
+    await symbolSearch.press('Enter');
+
+    await expect(symbols).toHaveCount(0);
+
+    await expect(
+      active.getByTestId('math-preview')
+    ).toHaveAttribute('aria-label','P → P');
+
+    await expect(
+      active.getByRole('button',{
+        name:/Prove theorem/
+      })
+    ).toBeEnabled();
+
+    await page.keyboard.press('Control+Enter');
+
+    await expect(
+      active.getByText('PROVED',{exact:true})
+    ).toBeVisible({timeout:90000});
+
+    await page.keyboard.press('Alt+1');
+
+    await expect(active).toHaveAttribute(
+      'data-document','1'
+    );
+
+    await expect(
+      active.getByTestId('math-preview')
+    ).toHaveAttribute(
+      'aria-label','P ∧ Q → Q ∧ P'
+    );
+
+    await expect(
+      active.getByText('No derivation yet')
+    ).toBeVisible();
+
+    await page.keyboard.press('Control+Shift+P');
+
+    await expect(commands).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(commands).toHaveCount(0);
+});
+
+
+test('saves mathematical snapshots through the keyboard command',
+  async ({page,request})=>{
+
+    const response=await request.post(
+      '/api/workspace/projects',
+      {
+        data:{name:'Keyboard research '+Date.now()}
+      }
+    );
+
+    expect(response.status()).toBe(201);
+
+    const project=await response.json();
+
+    await page.goto('/');
+
+    await expect(
+      page.getByText('Local engine connected')
+    ).toBeVisible();
+
+    const active=page.locator(
+      '.document-pane:not([hidden])'
+    );
+
+    await active.getByRole('button',{
+      name:/Modus ponens/
+    }).click();
+
+    await expect(
+      active.getByRole('button',{
+        name:/Prove theorem/
+      })
+    ).toBeEnabled();
+
+    await page.keyboard.press('Control+s');
+
+    const workspace=active.locator('.workspace-card');
+
+    await expect(
+      workspace.getByLabel('Research project')
+    ).toBeVisible();
+
+    await workspace.getByLabel(
+      'Research project'
+    ).selectOption(project.id);
+
+    await workspace.getByLabel(
+      'Snapshot title'
+    ).fill('Keyboard modus ponens');
+
+    await workspace.getByLabel(
+      'Research notes'
+    ).fill('Saved through the mathematical command system.');
+
+    await page.keyboard.press('Control+s');
+
+    await expect(
+      workspace.getByRole('status')
+    ).toHaveText('Mathematical snapshot saved.');
+
+    const saved=await request.get(
+      `/api/workspace/projects/${project.id}/snapshots`
+    );
+
+    expect(saved.status()).toBe(200);
+
+    const data=await saved.json();
+
+    expect(data.items).toHaveLength(1);
+
+    expect(data.items[0].title).toBe(
+      'Keyboard modus ponens'
+    );
+
+    await expect(
+      page.getByTestId('document-tab-1')
+    ).toHaveAttribute('data-unsaved','false');
+});

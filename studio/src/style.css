@@ -982,3 +982,134 @@
 .workspace-item>div {
   min-width:100px;
 }
+
+
+/* Block 32: Mathematical command palette */
+
+.command-palette {
+  position:fixed;
+  inset:0;
+  margin:12vh auto auto;
+  width:min(620px,calc(100vw - 32px));
+  max-height:75vh;
+  padding:0;
+  overflow:auto;
+  background:#18212e;
+  color:#e4e9f2;
+  border:1px solid #405365;
+  border-radius:12px;
+  box-shadow:0 24px 80px #0009;
+}
+
+.command-palette::backdrop {
+  background:#080c14a8;
+  backdrop-filter:blur(3px);
+}
+
+.palette-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:16px 20px;
+  gap:12px;
+}
+
+.palette-heading strong {
+  font-size:15px;
+}
+
+.palette-heading small {
+  display:block;
+  color:var(--muted);
+  font:10px monospace;
+  margin-top:6px;
+}
+
+.palette-heading button {
+  background:transparent;
+  border:0;
+  font-size:20px;
+}
+
+.command-palette>input {
+  display:block;
+  width:calc(100% - 32px);
+  margin:0 16px 12px;
+  padding:13px;
+  background:#111923;
+  border:1px solid #50647a;
+  border-radius:7px;
+  color:#e4e9f2;
+  font-size:14px;
+}
+
+.command-palette>input:focus {
+  outline:1px solid var(--teal);
+}
+
+.palette-results {
+  padding:5px 10px 10px;
+  max-height:45vh;
+  overflow-y:auto;
+}
+
+.palette-results>p {
+  padding:15px;
+}
+
+.palette-item {
+  width:100%;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-align:left;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:5px;
+  color:#d5dfed;
+  font-size:13px;
+  padding:12px;
+}
+
+.palette-item>span {
+  flex:1;
+}
+
+.palette-item.selected,
+.palette-item:hover:not(:disabled) {
+  background:#29443f;
+  border-color:#456b64;
+  color:#b4e8dd;
+}
+
+.palette-item:disabled {
+  opacity:.4;
+}
+
+.command-palette kbd {
+  color:#aab9cd;
+  font:11px monospace;
+  background:#101722;
+  border:1px solid #405365;
+  border-radius:4px;
+  padding:3px 5px;
+  white-space:nowrap;
+}
+
+.palette-footer {
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  padding:13px 20px;
+  border-top:1px solid var(--border);
+  font-size:11px;
+  color:var(--muted);
+}
+
+.command-notice {
+  padding:12px;
+  border:1px solid var(--border);
+  border-radius:5px;
+  color:#e8bc79;
+  font-size:12px;
+}
