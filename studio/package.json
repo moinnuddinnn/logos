@@ -17,7 +17,8 @@
     "test:graph": "node --experimental-strip-types --test tests/proof-graph.test.mjs",
     "test:ide": "node --experimental-strip-types --test tests/ide-layout.test.mjs",
     "test:draft": "node --experimental-strip-types --test tests/document-draft.test.mjs",
-    "test:commands": "node --experimental-strip-types --test tests/commands.test.mjs"
+    "test:commands": "node --experimental-strip-types --test tests/commands.test.mjs",
+    "test:e2e:production": "LOGOS_E2E_PRODUCTION=1 playwright test"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",
