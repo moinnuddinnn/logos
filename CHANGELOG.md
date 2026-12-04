@@ -6,6 +6,59 @@ The project follows Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-05
+
+### Added
+
+#### Mathematical research IDE
+
+- Centralized mathematical project library.
+- Graphical project import and export.
+- Named mathematical document tabs.
+- Opening saved mathematical snapshots in new documents.
+- Unsaved mathematical problem indicators.
+- Searchable mathematical command palette.
+- Mode-aware mathematical symbol palette.
+- Cursor-aware Monaco insertion and keyboard shortcuts.
+
+#### System diagnostics
+
+- LOGOS Doctor command-line utility.
+- Independent mathematical kernel smoke tests.
+- Temporary SQLite and Alembic diagnostics.
+- External theorem prover diagnostics.
+- Machine-readable diagnostic reports.
+- Graphical environment diagnostics and report export.
+
+#### Production deployment
+
+- Loopback-only production Studio server.
+- Installed logos-studio command.
+- Bundled frontend in wheel and source distributions.
+- Clean wheel installation verification.
+- Production browser regression testing.
+- SHA-256 distribution checksums.
+
+### Improved
+
+- Targeted Mathlib imports for selected elementary theorems.
+- Proof subprocess output resource limits.
+- HTTP request body resource limits.
+- Worker failure recovery.
+- Diagnostic and proof-job execution coordination.
+- Repository installation documentation.
+- Production distribution verification.
+
+### Verification and limitations
+
+- Independent mathematical verification remains authoritative.
+- Imported historical proofs require independent reverification.
+- Neural checkpoint presence does not establish model correctness.
+- Runtime protections do not constitute operating-system sandboxing.
+- Studio remains a local research application.
+
+
+
 ## [0.3.0] - 2026-11-30
 
 ### Added
@@ -179,7 +232,7 @@ The project follows Semantic Versioning.
 - Monaco Editor and KaTeX integration.
 - Automated API and browser regression testing.
 
-[Unreleased]: https://github.com/moinnuddinnn/logos/compare/v0.3.0...main
+[Unreleased]: https://github.com/moinnuddinnn/logos/compare/v0.3.1...main
 [0.1.1]: https://github.com/moinnuddinnn/logos/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/moinnuddinnn/logos/releases/tag/v0.1.0
 
@@ -188,3 +241,5 @@ The project follows Semantic Versioning.
 [0.2.1]: https://github.com/moinnuddinnn/logos/compare/v0.2.0...v0.2.1
 
 [0.3.0]: https://github.com/moinnuddinnn/logos/compare/v0.2.1...v0.3.0
+
+[0.3.1]: https://github.com/moinnuddinnn/logos/compare/v0.3.0...v0.3.1

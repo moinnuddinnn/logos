@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB)
 ![Lean](https://img.shields.io/badge/Lean-4.19.0-purple)
 ![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
-A neuro-symbolic automated theorem proving framework. The symbolic proof checker will determine validity; learned models will eventually guide proof search.
+LOGOS is an experimental neuro-symbolic automated theorem proving framework and mathematical research environment. It combines bounded symbolic reasoning, neural-guided proof search, reinforcement learning and independent mathematical verification within an integrated research IDE.
 
 ## Quick start
 
@@ -38,18 +38,90 @@ python -m pytest --cov=logos --cov-report=term-missing
 ruff check .
 ```
 
-## Current milestone
+## Current milestone — v0.3.1
 
-Block 21: interactive terminal theorem workspace with automatic and manual
-proofs, certificate checks, neural recommendations and benchmark report inspection.
-Run `logos workspace` or `logos workspace --script examples/workspace/demo.txt`.
-See [workspace guide](docs/workspace.md). Block 20 provides fresh semantic
-benchmarks, paired multi-seed evaluation and exact-state inference caching. Propositional search supports symbolic DFS, supervised ANN,
-UCT, PUCT and learned actor guidance. First-order, arithmetic and Mathlib backends
-are separate. Search is bounded and may return UNKNOWN; proof acceptance remains
-independent of learned guidance. See [scientific benchmarking](docs/benchmark.md).
-Neural training is optional (`pip install -e ".[dev,ann]"`).
+LOGOS provides an integrated mathematical research environment
+with independently checked proofs, persistent research projects
+and graphical proof visualization.
 
+### Mathematical capabilities
+
+- Propositional logic and natural deduction.
+- First-order logic and unification.
+- Peano and recursive arithmetic.
+- Mathematical induction.
+- Independent certificate verification.
+- Lean 4 and Mathlib integration.
+- Symbolic, ANN-guided and RL-guided proof search.
+- Monte Carlo tree search with UCT and PUCT.
+- Scientific benchmarking and inference caching.
+
+### Mathematical research IDE
+
+- Intelligent mathematical editor and autocomplete.
+- Fitch natural deduction visualization.
+- Gentzen inference trees.
+- Interactive mathematical proof dependency graphs.
+- SQLite and optional PostgreSQL persistence.
+- Mathematical snapshots and research notes.
+- Historical proof archival and reverification.
+- Portable mathematical project archives.
+- Independent mathematical document tabs.
+- Mathematical command and symbol palettes.
+- Graphical LOGOS Doctor.
+
+### Production installation
+
+Download the wheel and SHA256SUMS from the
+[GitHub Releases page](https://github.com/moinnuddinnn/logos/releases).
+
+Verify the downloaded distribution:
+
+    sha256sum --ignore-missing --check SHA256SUMS
+
+Create an isolated Python environment:
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+
+Install LOGOS with Studio and neural support:
+
+    python -m pip install './logos_prover-0.3.1-py3-none-any.whl[studio,ann]'
+
+Run diagnostics and launch Studio:
+
+    logos doctor
+    logos-studio --port 8765
+
+Open http://127.0.0.1:8765.
+
+The release wheel contains the compiled Studio frontend.
+Node.js is not required to run the bundled application.
+
+Lean, Mathlib, trained neural checkpoints and theorem indexes
+remain separately managed research resources. Some integrations
+require the LOGOS research checkout.
+
+### Research and verification boundaries
+
+Mathematical proof search is bounded and may return UNKNOWN.
+
+Neural guidance does not determine mathematical validity.
+Independent mathematical verification remains authoritative.
+
+LOGOS Studio is a local research application, not an
+authenticated multi-user internet service.
+
+### Documentation
+
+- [Production deployment](docs/deployment.md)
+- [Terminal workspace](docs/workspace.md)
+- [Scientific benchmarking](docs/benchmark.md)
+- [Mathematical project library](docs/project_library.md)
+- [Command palette](docs/command_palette.md)
+- [LOGOS Doctor](docs/doctor.md)
+- [Graphical diagnostics](docs/graphical_doctor.md)
+- [Runtime security](docs/runtime_security.md)
 
 ## Roadmap
 
