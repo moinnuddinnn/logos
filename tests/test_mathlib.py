@@ -197,3 +197,41 @@ def test_targeted_extraction_source():
         lean.extraction_source(
             'Nat', 2, names=('Int.add_comm',),
         )
+
+
+def test_mathlib_import_selection():
+
+    assert lean.mathlib_import() == 'import Mathlib\n'
+
+    assert lean.mathlib_import(
+        ('Nat.gcd_comm',)
+    ) == 'import Mathlib\n'
+
+    assert lean.mathlib_import(
+        ('Nat.add_comm', 'Nat.prime_two')
+    ).startswith('import Mathlib.Data.Nat.Prime.Basic\n')
+
+    assert lean.mathlib_import(
+        ('Nat.add_comm', 'Nat.gcd_comm')
+    ) == 'import Mathlib\n'
+
+
+def test_mathlib_proof_import_selection():
+
+    source = lean.proof_source(
+        'forall x y, x+y=y+x',
+        'Nat.add_comm'
+    )
+
+    assert source.startswith(
+        'import Mathlib.Data.Nat.Prime.Basic\n'
+    )
+
+    assert '#print axioms logos_library' in source
+
+    source = lean.proof_source(
+        'exists x. Coprime(x,zero)',
+        'Nat.add_comm'
+    )
+
+    assert source.startswith('import Mathlib\n')
