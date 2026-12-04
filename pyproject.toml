@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "logos-prover"
-version = "0.3.0"
+version = "0.3.1"
 description = "Neuro-symbolic automated theorem proving framework"
 readme = "README.md"
 requires-python = ">=3.10"
