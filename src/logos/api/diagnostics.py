@@ -6,7 +6,7 @@ from threading import Lock
 from time import monotonic
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
 from logos import doctor
@@ -104,6 +104,17 @@ router = APIRouter(
 
 
 @router.post('/diagnostics')
-def run_diagnostics(payload: DiagnosticRequest):
+def run_diagnostics(payload: DiagnosticRequest, request: Request):
 
-    return runner.run(payload.profile)
+    jobs = request.app.state.jobs
+
+    if not jobs.begin_diagnostics():
+        raise HTTPException(
+            429,
+            'Finish active proof jobs or diagnostics before retrying'
+        )
+
+    try:
+        return runner.run(payload.profile)
+    finally:
+        jobs.end_diagnostics()
