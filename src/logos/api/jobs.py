@@ -1,8 +1,6 @@
 """Bounded local proof jobs, using the existing CLI in isolated child processes."""
 import json
 import os
-import signal
-import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -11,6 +9,7 @@ from tempfile import TemporaryDirectory
 from threading import Lock
 from uuid import uuid4
 
+from logos.api.bounded import capture
 from logos.logic.render import certificate_renderings
 from logos.parser.first_order import parse_formula
 from logos.workspace.session import Session
@@ -21,22 +20,18 @@ class QueueFull(ValueError):
 
 
 def invoke(args, timeout=90):
-    env = dict(os.environ, OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1', MKL_NUM_THREADS='1')
-    with subprocess.Popen(
-        [sys.executable, '-m', 'logos', *args], stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace',
-        env=env, start_new_session=True,
-    ) as process:
-        try:
-            output, _ = process.communicate(timeout=timeout)
-        except subprocess.TimeoutExpired:
-            if os.name == 'posix':
-                os.killpg(process.pid, signal.SIGKILL)
-            else:
-                process.kill()
-            process.communicate()
-            return 124, 'Time limit exceeded. No proof accepted.'
-    return process.returncode, output[-250000:]
+    env = dict(
+        os.environ,
+        OPENBLAS_NUM_THREADS='1',
+        OMP_NUM_THREADS='1',
+        MKL_NUM_THREADS='1'
+    )
+
+    return capture(
+        [sys.executable, '-m', 'logos', *args],
+        timeout=timeout,
+        env=env
+    )
 
 
 def library_query(goal, query):
