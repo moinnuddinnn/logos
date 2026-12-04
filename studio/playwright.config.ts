@@ -31,7 +31,19 @@ export default defineConfig({
     browserName: 'chromium',
     trace: 'retain-on-failure',
   },
-  webServer: [
+  webServer: process.env.LOGOS_E2E_PRODUCTION === '1' ? [
+    {
+      command: `cd .. && python -m logos.api.production --port ${uiPort}`,
+      env: {
+        LOGOS_STUDIO_PORT: String(uiPort),
+        LOGOS_WORKSPACE_URL: '',
+        LOGOS_WORKSPACE_DB: workspaceDB
+      },
+      url: `${uiURL}/api/health`,
+      reuseExistingServer: false,
+      timeout: 120000,
+    },
+  ] : [
     {
       command: `cd .. && python -m uvicorn logos.api.app:app --host 127.0.0.1 --port ${apiPort}`,
       env: {

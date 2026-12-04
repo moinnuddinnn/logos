@@ -4,6 +4,7 @@ import katex from 'katex';
 import 'katex/dist/katex.min.css';
 import { FormulaEditor, type FormulaEditorCommands } from './editor';
 import {CommandPalette} from './CommandPalette';
+import {DoctorPanel} from './DoctorPanel';
 import {
   mathematicalSymbols,
   shortcutFor,
@@ -393,6 +394,8 @@ function App(){
 
   const [palette,setPalette]=useState<PaletteKind|null>(null);
 
+  const [doctorOpen,setDoctorOpen]=useState(false);
+
   const libraryRef=useRef<HTMLDetailsElement>(null);
 
   const [dirtyDocuments,setDirtyDocuments]=useState<
@@ -520,6 +523,13 @@ function App(){
   const appCommands:Command[]=[
 
     {
+      id:'doctor',
+      label:'Open LOGOS Doctor',
+      keywords:'system diagnostics environment health kernel',
+      run:()=>setDoctorOpen(true)
+    },
+
+    {
       id:'new',
       label:'New mathematical document',
       shortcut:'Ctrl+Alt+N',
@@ -615,6 +625,13 @@ function App(){
       </button>
 
       <button
+        aria-pressed={doctorOpen}
+        onClick={()=>setDoctorOpen(value=>!value)}
+      >
+        LOGOS Doctor
+      </button>
+
+      <button
         aria-pressed={layout.explorer}
         onClick={()=>setLayout(p=>({
           ...p,explorer:!p.explorer
@@ -645,6 +662,13 @@ function App(){
       </span>
 
     </div>
+
+    <DoctorPanel
+      open={doctorOpen}
+      online={health?.status==='ok'}
+      busy={Object.values(busyDocuments).some(Boolean)}
+      onOpen={setDoctorOpen}
+    />
 
     <ProjectLibrary
       detailsRef={libraryRef}
@@ -757,7 +781,7 @@ function App(){
 
       <span>Classical logic · Independently checked proofs</span>
 
-      <span>LOGOS STUDIO / BLOCK 32</span>
+      <span>LOGOS STUDIO / BLOCK 34B</span>
     </footer>
 
   </div>;

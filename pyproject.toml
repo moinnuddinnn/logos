@@ -25,6 +25,7 @@ neural = ["numpy>=1.26", "torch>=2.2"]
 
 [project.scripts]
 logos = "logos.cli:main"
+logos-studio = "logos.api.production:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -36,3 +37,10 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+
+[tool.setuptools.package-data]
+logos = [
+    "studio_dist/index.html",
+    "studio_dist/assets/*",
+]

@@ -1113,3 +1113,173 @@
   color:#e8bc79;
   font-size:12px;
 }
+
+
+/* Block 34B: Graphical LOGOS Doctor */
+
+.doctor-panel {
+  background:#141c27;
+  border-bottom:1px solid var(--border);
+}
+
+.doctor-panel>summary {
+  cursor:pointer;
+  padding:14px 18px;
+  color:#b4e8dd;
+  font-size:13px;
+  font-weight:650;
+}
+
+.doctor-body {
+  padding:12px 20px 20px;
+  max-width:1250px;
+}
+
+.doctor-heading {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+}
+
+.doctor-heading h2 {
+  font-size:18px;
+  margin:0 0 8px;
+}
+
+.doctor-online,
+.doctor-offline {
+  font:11px monospace;
+  padding:7px 10px;
+  border-radius:5px;
+}
+
+.doctor-online {
+  background:#263f37;
+  color:#a1e9d8;
+}
+
+.doctor-offline {
+  background:#4a252d;
+  color:#ffb3b9;
+}
+
+.doctor-controls {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:12px;
+  margin:16px 0;
+}
+
+.doctor-controls label {
+  font-size:12px;
+  color:#abb9cc;
+}
+
+.doctor-controls select {
+  display:block;
+  margin-top:6px;
+  min-width:220px;
+}
+
+.doctor-metrics {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:10px;
+  margin:18px 0;
+}
+
+.doctor-metrics>div {
+  background:#1d2938;
+  border:1px solid var(--border);
+  padding:16px;
+  border-radius:7px;
+}
+
+.doctor-metrics small {
+  display:block;
+  font:10px monospace;
+  color:var(--muted);
+  margin-bottom:10px;
+}
+
+.doctor-metrics strong {
+  color:#b4e8dd;
+  font:20px monospace;
+}
+
+.doctor-success,
+.doctor-failure,
+.doctor-running {
+  padding:12px;
+  border-radius:6px;
+  font-size:13px;
+}
+
+.doctor-success {
+  background:#263f37;
+  color:#a1e9d8;
+}
+
+.doctor-failure {
+  background:#4a252d;
+  color:#ffb3b9;
+}
+
+.doctor-running {
+  background:#263343;
+  color:#bfd0e5;
+}
+
+.doctor-table-wrap {
+  overflow:auto;
+  max-height:440px;
+  margin:14px 0;
+}
+
+.doctor-table-wrap table {
+  width:100%;
+  border-collapse:collapse;
+  font-size:12px;
+}
+
+.doctor-table-wrap th,
+.doctor-table-wrap td {
+  padding:12px;
+  border-bottom:1px solid var(--border);
+  text-align:left;
+}
+
+.doctor-table-wrap th {
+  background:#1b2938;
+  color:#abb9cc;
+}
+
+.doctor-status {
+  display:inline-block;
+  font:11px monospace;
+  border-radius:4px;
+  padding:5px 9px;
+}
+
+.doctor-status.pass {
+  color:#a1e9d8;
+  background:#263f37;
+}
+
+.doctor-status.present {
+  color:#bbd6ff;
+  background:#293b56;
+}
+
+.doctor-status.skip {
+  color:#dcc59a;
+  background:#433b2d;
+}
+
+.doctor-status.fail {
+  color:#ffb3b9;
+  background:#4a252d;
+}
