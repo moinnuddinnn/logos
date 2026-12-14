@@ -19,7 +19,7 @@ type Attempt={
   engine_version:string;
   created_at:string;
 };
-
+//...
 type Detail=Attempt & {
   problem:Problem;
   result:Result;
